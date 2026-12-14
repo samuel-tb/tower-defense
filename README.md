@@ -186,9 +186,3 @@ tower-defense/
         ├── meta.js             # 6 Relíquias, 3 Juramentos, 4 Reações e 18 Conquistas
         └── lore.js             # Crônicas de Velkar (mitologia autoral em 4 abas)
 ```
-
----
-
-## Licença
-
-Este projeto é distribuído sob a licença **MIT** — sinta-se livre para jogar, estudar, modificar e compartilhar mantendo os créditos.
