@@ -1,0 +1,339 @@
+/* ==========================================================================
+   data/meta.js — Altar das Cinzas (Relíquias de Velkar & Juramentos)
+   ========================================================================== */
+(function (global) {
+  'use strict';
+
+  const TD = (global.TD = global.TD || {});
+
+  TD.MAX_EQUIPPED_RELICS = 2;
+
+  TD.RELICS = [
+    {
+      id: 'wayfarer_seal',
+      name: 'Selo do Viajante',
+      icon: 'rune',
+      starsRequired: 0,
+      shortEffect: '+35 Runas iniciais',
+      desc: 'Inicia cada província com +35 Runas adicionais para erguer a primeira linha de defesa.',
+      effects: { startRunes: 35 }
+    },
+    {
+      id: 'smith_ash',
+      name: 'Cinza do Ferreiro',
+      icon: 'anvil',
+      starsRequired: 3,
+      shortEffect: '-10% custo de upgrades',
+      desc: 'Reduz em 10% o custo em Runas de todos os aprimoramentos e ascensões de torres.',
+      effects: { upgradeDiscount: 0.10 }
+    },
+    {
+      id: 'vesperia_eye',
+      name: 'Olho de Vesperia',
+      icon: 'frost',
+      starsRequired: 6,
+      shortEffect: '+10% alcance (Geada/Balista)',
+      desc: 'Amplia em 10% o alcance do Obelisco da Geada e da Balista Caça-Dragões.',
+      effects: { rangeBonusTypes: { frost: 0.10, ballista: 0.10 } }
+    },
+    {
+      id: 'oathbound_blade',
+      name: 'Lâmina dos Cinza-Jurados',
+      icon: 'swords',
+      starsRequired: 10,
+      shortEffect: '+15% dano contra Lordes',
+      desc: 'Concede +15% de dano em todas as torres e espíritos contra Senhores Caídos (Bosses).',
+      effects: { bossDamageBonus: 0.15 }
+    },
+    {
+      id: 'pyre_hourglass',
+      name: 'Ampulheta da Pira',
+      icon: 'sigil',
+      starsRequired: 15,
+      shortEffect: '-18% recarga de Encantamentos',
+      desc: 'Reduz em 18% o tempo de recarga de todos os Encantamentos ativos (Q, W, E, R).',
+      effects: { abilityCooldownReduction: 0.18 }
+    },
+    {
+      id: 'aurelian_ember',
+      name: 'Brasa de Aurelian',
+      icon: 'flame',
+      starsRequired: 22,
+      shortEffect: '+12% Runas • +3 Brasas',
+      desc: 'Concede +12% de Runas ao abater inimigos e +3 Brasas extras na Pira de Vigília.',
+      effects: { killRuneBonus: 0.12, extraLives: 3 }
+    }
+  ];
+
+  TD.OATHS = [
+    {
+      id: 'eclipse_hp',
+      name: 'Juramento do Eclipse',
+      icon: 'eclipse',
+      tag: 'Inimigos +35% HP',
+      desc: 'Todos os inimigos e Lordes despertam com +35% de vida máxima.',
+      effects: { enemyHpMult: 1.35 }
+    },
+    {
+      id: 'one_ember',
+      name: 'Chama Única',
+      icon: 'flame',
+      tag: '1 Brasa na Pira',
+      desc: 'A Pira de Vigília arde com apenas 1 Brasa. Qualquer criatura que passar encerra a vigília.',
+      effects: { forceMaxLives: 1 }
+    },
+    {
+      id: 'no_abilities',
+      name: 'Voto de Silêncio',
+      icon: 'lock',
+      tag: 'Sem Encantamentos',
+      desc: 'Os quatro Encantamentos permanecem selados durante toda a batalha.',
+      effects: { disableAbilities: true }
+    }
+  ];
+
+  TD.REACTIONS = [
+    {
+      id: 'shatter',
+      name: 'Estilhaçar',
+      icon: 'frost',
+      combo: 'Geada / Congelado + Balista ou Morteiro',
+      color: '#7dd3fc',
+      desc: 'Atingir um alvo sob Geada ou Congelado com Balista ou Morteiro causa +35% de dano e projeta estilhaços de gelo em área.'
+    },
+    {
+      id: 'thermal_shock',
+      name: 'Choque Térmico',
+      icon: 'flame',
+      combo: 'Queimadura + Geada',
+      color: '#fb923c',
+      desc: 'Combinar fogo e gelo no mesmo inimigo rompe 35% de sua armadura por 6 segundos e dispara um golpe de vapor escaldante.'
+    },
+    {
+      id: 'corrupt_blood',
+      name: 'Sangue Corrupto',
+      icon: 'blood',
+      combo: 'Podridão Escarlate + Hemorragia',
+      color: '#f43f5e',
+      desc: 'A Podridão acelera em +45% o acúmulo de Hemorragia e amplifica em +25% a explosão de sangue em alvos corrompidos.'
+    },
+    {
+      id: 'conductivity',
+      name: 'Condutividade',
+      icon: 'bolt',
+      combo: 'Geada + Raio Arcano em Cadeia',
+      color: '#a78bfa',
+      desc: 'Raios do Altar Arcano sobre alvos sob Geada ganham +2 saltos adicionais na cadeia e +25% de dano elétrico.'
+    }
+  ];
+
+  TD.ACHIEVEMENTS = [
+    {
+      id: 'first_vigil',
+      name: 'Primeira Vigília',
+      icon: 'flame',
+      category: 'Campanha',
+      desc: 'Restaure a Pira da Vila dos Esquecidos (Reino I).',
+      titleReward: 'Vigia da Vila'
+    },
+    {
+      id: 'flawless_realm',
+      name: 'Guardião Imaculado',
+      icon: 'shield',
+      category: 'Combate',
+      desc: 'Conclua qualquer província sem perder nenhuma Brasa da Pira.',
+      titleReward: 'Guardião Imaculado'
+    },
+    {
+      id: 'mid_campaign',
+      name: 'Bastião de Vento-Férreo',
+      icon: 'swords',
+      category: 'Campanha',
+      desc: 'Derrote Aldric, o Enxertado, nas Muralhas de Vento-Férreo (Reino V).',
+      titleReward: null
+    },
+    {
+      id: 'throne_restored',
+      name: 'Restaurador da Pira',
+      icon: 'crown',
+      category: 'Campanha',
+      desc: 'Vença as 10 ondas do Trono da Árvore-Pira e abata o Soberano das Cinzas.',
+      titleReward: 'Restaurador da Pira'
+    },
+    {
+      id: 'flawless_throne',
+      name: 'Chama Inextinguível',
+      icon: 'sun',
+      category: 'Maestria',
+      desc: 'Conclua o Trono da Árvore-Pira (Reino X) sem perder nenhuma Brasa.',
+      titleReward: 'Chama Inextinguível'
+    },
+    {
+      id: 'eclipse_slayer',
+      name: 'Quebra-Eclipse',
+      icon: 'eclipse',
+      category: 'Maestria',
+      desc: 'Abata Valkor, o Colosso do Eclipse, na Fase Extra XI.',
+      titleReward: 'Quebra-Eclipse'
+    },
+    {
+      id: 'boss_rush_clear',
+      name: 'Regicida da Corte',
+      icon: 'skull',
+      category: 'Arena',
+      desc: 'Sobreviva a todos os 10 Senhores Caídos no modo Corte dos Senhores (Boss Rush).',
+      titleReward: 'Regicida da Corte'
+    },
+    {
+      id: 'oath_initiate',
+      name: 'Sangue do Juramento',
+      icon: 'altar',
+      category: 'Juramentos',
+      desc: 'Conclua qualquer província com pelo menos 1 Juramento de Desafio ativo.',
+      titleReward: null
+    },
+    {
+      id: 'oath_master',
+      name: 'Mestre dos Juramentos',
+      icon: 'medal',
+      category: 'Juramentos',
+      desc: 'Conclua qualquer província com os 3 Juramentos de Desafio ativos ao mesmo tempo.',
+      titleReward: 'Mestre dos Juramentos'
+    },
+    {
+      id: 'forge_apprentice',
+      name: 'Aprendiz de Aurelian',
+      icon: 'anvil',
+      category: 'Forja',
+      desc: 'Grave 10 projetos de torres na Forja Persistente.',
+      titleReward: null
+    },
+    {
+      id: 'forge_master',
+      name: 'Forjador de Velkar',
+      icon: 'anvil',
+      category: 'Forja',
+      desc: 'Desbloqueie todos os 30 projetos da Forja Persistente.',
+      titleReward: 'Forjador de Velkar'
+    },
+    {
+      id: 'star_collector',
+      name: 'Vigília Brilhante',
+      icon: 'star',
+      category: 'Campanha',
+      desc: 'Acumule 20 Estrelas de Vigília ao longo da campanha.',
+      titleReward: null
+    },
+    {
+      id: 'star_sovereign',
+      name: 'Estrela de Aurelian',
+      icon: 'star',
+      category: 'Maestria',
+      desc: 'Acumule 30 Estrelas de Vigília nos Reinos de Velkar.',
+      titleReward: 'Estrela de Aurelian'
+    },
+    {
+      id: 'endless_survivor',
+      name: 'Vigília Interminável',
+      icon: 'auto',
+      category: 'NG+',
+      desc: 'Alcance a Onda 15 no Modo Infinito (NG+).',
+      titleReward: null
+    },
+    {
+      id: 'endless_legend',
+      name: 'Senhor do NG+',
+      icon: 'trophy',
+      category: 'NG+',
+      desc: 'Alcance a Onda 20 no Modo Infinito (NG+).',
+      titleReward: 'Senhor do NG+'
+    },
+    {
+      id: 'elemental_alchemist',
+      name: 'Alquimista Elemental',
+      icon: 'bolt',
+      category: 'Combate',
+      desc: 'Acione todas as 4 Reações Elementais (Estilhaçar, Choque Térmico, Sangue Corrupto e Condutividade).',
+      titleReward: 'Alquimista Elemental'
+    },
+    {
+      id: 'soul_reaper',
+      name: 'Ceifador de Cinzas',
+      icon: 'swords',
+      category: 'Combate',
+      desc: 'Abata 1.000 inimigos no total ao longo de suas partidas.',
+      titleReward: 'Ceifador de Cinzas'
+    },
+    {
+      id: 'tactician_rally',
+      name: 'Comandante Espectral',
+      icon: 'flag',
+      category: 'Combate',
+      desc: 'Reposicione o Ponto de Vigília dos Cavaleiros Espectrais de um Santuário.',
+      titleReward: null
+    }
+  ];
+
+  TD.getAchievementById = function (id) {
+    return TD.ACHIEVEMENTS.find((a) => a.id === id) || null;
+  };
+
+  TD.getRelicById = function (id) {
+    return TD.RELICS.find((r) => r.id === id) || null;
+  };
+
+  TD.getOathById = function (id) {
+    return TD.OATHS.find((o) => o.id === id) || null;
+  };
+
+  TD.computeRelicBonuses = function (equippedIds) {
+    const out = {
+      startRunes: 0,
+      upgradeDiscount: 0,
+      bossDamageBonus: 0,
+      abilityCooldownReduction: 0,
+      killRuneBonus: 0,
+      extraLives: 0,
+      rangeBonusTypes: {}
+    };
+    if (!Array.isArray(equippedIds)) return out;
+    for (const id of equippedIds) {
+      const r = TD.getRelicById(id);
+      if (!r || !r.effects) continue;
+      const fx = r.effects;
+      if (fx.startRunes) out.startRunes += fx.startRunes;
+      if (fx.upgradeDiscount) out.upgradeDiscount += fx.upgradeDiscount;
+      if (fx.bossDamageBonus) out.bossDamageBonus += fx.bossDamageBonus;
+      if (fx.abilityCooldownReduction) out.abilityCooldownReduction += fx.abilityCooldownReduction;
+      if (fx.killRuneBonus) out.killRuneBonus += fx.killRuneBonus;
+      if (fx.extraLives) out.extraLives += fx.extraLives;
+      if (fx.rangeBonusTypes) {
+        for (const k of Object.keys(fx.rangeBonusTypes)) {
+          out.rangeBonusTypes[k] = (out.rangeBonusTypes[k] || 0) + fx.rangeBonusTypes[k];
+        }
+      }
+    }
+    return out;
+  };
+
+  TD.computeOathModifiers = function (activeOathIds) {
+    const out = {
+      enemyHpMult: 1,
+      forceMaxLives: 0,
+      disableAbilities: false,
+      count: 0,
+      list: []
+    };
+    if (!Array.isArray(activeOathIds)) return out;
+    for (const id of activeOathIds) {
+      const o = TD.getOathById(id);
+      if (!o || !o.effects) continue;
+      out.count += 1;
+      out.list.push(o);
+      if (o.effects.enemyHpMult) out.enemyHpMult *= o.effects.enemyHpMult;
+      if (o.effects.forceMaxLives) out.forceMaxLives = o.effects.forceMaxLives;
+      if (o.effects.disableAbilities) out.disableAbilities = true;
+    }
+    return out;
+  };
+})(window);

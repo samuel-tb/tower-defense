@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Bastião das Cinzas</title>
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+  <link rel="alternate icon" type="image/png" sizes="64x64" href="assets/favicon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Crimson+Pro:ital,wght@0,400;0,500;0,600;1,400&display=swap" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- ==================== TELA INICIAL ==================== -->
+    <section id="screen-title" class="screen active">
+      <div class="title-backdrop" aria-hidden="true"></div>
+      <div class="title-vignette" aria-hidden="true"></div>
+      <canvas id="title-atmosphere" class="title-atmosphere" aria-hidden="true"></canvas>
+
+      <div class="title-scroll">
+        <div class="title-stage">
+        <div class="title-crest" aria-hidden="true">
+          <svg viewBox="0 0 120 120" width="74" height="74">
+            <defs>
+              <linearGradient id="crestGold" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#ebd49b" />
+                <stop offset="55%" stop-color="#b89042" />
+                <stop offset="100%" stop-color="#694c1c" />
+              </linearGradient>
+              <linearGradient id="crestFlame" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#f6df9e" />
+                <stop offset="55%" stop-color="#d46326" />
+                <stop offset="100%" stop-color="#6e1d10" />
+              </linearGradient>
+            </defs>
+            <circle cx="60" cy="60" r="51" fill="none" stroke="url(#crestGold)" stroke-width="1.2" opacity="0.55" />
+            <circle cx="60" cy="60" r="45" fill="none" stroke="url(#crestGold)" stroke-width="0.7" stroke-dasharray="2 5" opacity="0.45" />
+            <!-- Espada Espiralada vertical -->
+            <path d="M60 12 L62.2 44 L60.8 104 L59.2 104 L57.8 44 Z" fill="url(#crestGold)" />
+            <path d="M44 43 Q60 48 76 43 Q60 45 44 43 Z" fill="url(#crestGold)" />
+            <circle cx="60" cy="20" r="2.2" fill="#ebd49b" />
+            <!-- Chama discreta na base -->
+            <path d="M60 54 C69 68 70 81 60 92 C50 81 51 68 60 54 Z" fill="url(#crestFlame)" opacity="0.82" />
+            <path d="M60 66 C65 74 65 82 60 88 C55 82 55 74 60 66 Z" fill="#f8e6b4" opacity="0.88" />
+          </svg>
+        </div>
+
+        <p class="subtitle-eyebrow">VELKAR • A ERA DO SOL PARTIDO</p>
+        <h1 class="game-title">BASTIÃO DAS CINZAS</h1>
+        <div id="title-equipped-crest" class="title-equipped-crest hidden"></div>
+
+        <div class="title-rule" aria-hidden="true">
+          <span></span><i></i><span></span>
+        </div>
+
+        <p class="title-tagline">
+          Quando o Eclipse devora o céu, apenas a Pira e o ferro resistem.
+        </p>
+
+        <nav class="title-menu" aria-label="Menu principal">
+          <button id="btn-play" class="menu-entry menu-entry-primary">
+            <span class="menu-mark" aria-hidden="true"></span>
+            <span class="menu-label">Iniciar Jornada</span>
+            <span class="menu-mark" aria-hidden="true"></span>
+          </button>
+          <button id="btn-title-lore" class="menu-entry">
+            <span class="menu-mark" aria-hidden="true"></span>
+            <span class="menu-label">Crônicas &amp; Lore</span>
+            <span class="menu-mark" aria-hidden="true"></span>
+          </button>
+          <button id="btn-title-codex" class="menu-entry">
+            <span class="menu-mark" aria-hidden="true"></span>
+            <span class="menu-label">Grimório &amp; Bestiário</span>
+            <span class="menu-mark" aria-hidden="true"></span>
+          </button>
+          <button id="btn-title-achievements" class="menu-entry">
+            <span class="menu-mark" aria-hidden="true"></span>
+            <span class="menu-label">Salão de Feitos</span>
+            <span class="menu-mark" aria-hidden="true"></span>
+          </button>
+          <button id="btn-title-help" class="menu-entry">
+            <span class="menu-mark" aria-hidden="true"></span>
+            <span class="menu-label">Guia do Cinza-Jurado</span>
+            <span class="menu-mark" aria-hidden="true"></span>
+          </button>
+          <button id="btn-title-settings" class="menu-entry">
+            <span class="menu-mark" aria-hidden="true"></span>
+            <span class="menu-label">Opções &amp; Save</span>
+            <span class="menu-mark" aria-hidden="true"></span>
+          </button>
+        </nav>
+      </div>
+
+        <footer class="title-footer">
+          <div class="title-stats-row" id="title-progress-summary"></div>
+        </footer>
+      </div>
+    </section>
+
+    <!-- ==================== SELEÇÃO DE FASES ==================== -->
+    <section id="screen-stages" class="screen">
+      <header class="stages-header">
+        <div class="stages-header-left">
+          <button id="btn-back-title" class="btn btn-ghost">← Voltar</button>
+          <div>
+            <h2 class="section-title">Mapa dos Reinos de Velkar</h2>
+            <p class="section-sub">Dez províncias entre a Vila dos Esquecidos e o Trono da Árvore-Pira.</p>
+          </div>
+        </div>
+        <div class="stages-header-right">
+          <div class="stat-pill" title="Estrelas de Vigília conquistadas">
+            <svg class="ico ico-star filled" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="12,3 14.7,8.8 21,9.6 16.4,14 17.6,20.3 12,17.2 6.4,20.3 7.6,14 3,9.6 9.3,8.8"/></svg>
+            <span id="stages-total-stars">0 / 33</span>
+          </div>
+          <button id="btn-open-altar" class="btn btn-gold btn-sm" title="Equipar Relíquias com suas Estrelas e ativar Juramentos de Desafio">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19.5h14M7 19.5l1.2-6h7.6l1.2 6M4 13.5h16M8.5 13.5c0-3 1.5-5.5 3.5-8 2 2.5 3.5 5 3.5 8"/></svg>
+            Altar <span id="stages-altar-badge" class="altar-count-badge">0/2</span>
+          </button>
+          <button id="btn-open-achievements" class="btn btn-outline btn-sm" title="Conquistas e Títulos do Cinza-Jurado">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="14" r="5.5"/><path d="M8.5 3.5l3.5 5 3.5-5M6.5 3.5h11"/><circle cx="12" cy="14" r="2.2"/></svg>
+            Feitos <span id="stages-ach-badge" class="altar-count-badge">0/18</span>
+          </button>
+          <button id="btn-stages-music" class="btn btn-outline btn-sm" title="Ativar ou silenciar música">Música</button>
+          <button id="btn-stages-lore" class="btn btn-outline btn-sm" title="Ler as Crônicas e a Lore de Velkar">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h10a2 2 0 0 1 2 2v2h-3V6a2 2 0 0 0-2-2"/><path d="M6 4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V6"/><path d="M8.5 9.5h6M8.5 13h6M8.5 16h3.5"/></svg>
+            Lore
+          </button>
+          <button id="btn-stages-codex" class="btn btn-outline btn-sm">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4.5A2.5 2.5 0 0 1 7.5 2H19v18H7.5A2.5 2.5 0 0 0 5 22V4.5z"/><path d="M5 19.5A2.5 2.5 0 0 1 7.5 17H19"/><path d="M12 6.5v5M9.8 9h4.4"/></svg>
+            Grimório
+          </button>
+          <button id="btn-stages-settings" class="btn btn-outline btn-sm" title="Volumes, preferências e exportar/importar save">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.4M12 18.8v2.4M4.8 4.8l1.7 1.7M17.5 17.5l1.7 1.7M2.8 12h2.4M18.8 12h2.4M4.8 19.2l1.7-1.7M17.5 6.5l1.7-1.7"/></svg>
+            Opções
+          </button>
+          <button id="btn-reset-save" class="btn btn-danger-ghost btn-sm" title="Apagar progresso salvo">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3L4.5 9"/><path d="M4.5 4.5V9H9"/></svg>
+            Reiniciar Save
+          </button>
+        </div>
+      </header>
+
+      <div id="stages-loadout-strip" class="stages-loadout-strip"></div>
+
+      <div id="stages-grid" class="stages-grid"></div>
+    </section>
+
+    <!-- ==================== TELA DE BATALHA ==================== -->
+    <section id="screen-game" class="screen" data-mobile-tab="arsenal">
+      <!-- Top HUD -->
+      <header class="battle-hud">
+        <div class="hud-left">
+          <button id="btn-exit-stage" class="btn btn-ghost btn-sm" title="Voltar ao Mapa">← Mapa</button>
+          <div class="stage-badge">
+            <span id="hud-stage-num" class="stage-num">FASE I</span>
+            <div class="stage-badge-text">
+              <span id="hud-stage-name" class="stage-name">Vila dos Esquecidos</span>
+              <span id="hud-music-name" class="hud-music-pill" title="Tema musical desta fase">Lamento da Vila Cinzenta</span>
+            </div>
+            <span id="hud-endless-tag" class="endless-tag hidden">NG+</span>
+            <span id="hud-oaths-tag" class="oaths-hud-tag hidden" title="Juramentos de desafio ativos"></span>
+          </div>
+        </div>
+
+        <div class="hud-center">
+          <div class="hud-metric metric-runes" title="Runas — usadas para erguer torres, aprimorar e desbloquear Encantamentos">
+            <span class="metric-icon">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5L19.5 12 12 21.5 4.5 12 12 2.5z"/><path d="M12 6.5L15.8 12 12 17.5 8.2 12 12 6.5z"/></svg>
+            </span>
+            <div class="metric-body">
+              <span class="metric-label">RUNAS</span>
+              <span id="hud-runes" class="metric-value">240</span>
+            </div>
+          </div>
+
+          <div class="hud-metric metric-lives" title="Brasas da Fogueira — se extinguirem, a chama se apaga">
+            <span class="metric-icon">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5c2.2 3.2 4.8 5.8 4.8 9.7a4.8 4.8 0 1 1-9.6 0c0-1.9.9-3.9 2.1-5.5.2 1.4.8 2.2 1.6 2.6-.4-2.3.1-4.8 1.1-6.8z"/><path d="M12 11.5c1.1 1.4 1.8 2.5 1.8 3.9a1.8 1.8 0 1 1-3.6 0c0-1.4.7-2.5 1.8-3.9z"/></svg>
+            </span>
+            <div class="metric-body">
+              <span class="metric-label">BRASAS</span>
+              <span id="hud-lives" class="metric-value">20 / 20</span>
+            </div>
+          </div>
+
+          <div class="hud-metric metric-wave" title="Onda atual">
+            <span class="metric-icon">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a7 7 0 0 0-7 7c0 2.5 1.2 4.3 2.5 5.4V18a1 1 0 0 0 1 1h7a1 1 0 0 0 1-1v-2.6c1.3-1.1 2.5-2.9 2.5-5.4a7 7 0 0 0-7-7z"/><circle cx="9.2" cy="10.8" r="1.4" fill="currentColor" stroke="none"/><circle cx="14.8" cy="10.8" r="1.4" fill="currentColor" stroke="none"/><path d="M10.5 19v-2.2M13.5 19v-2.2"/></svg>
+            </span>
+            <div class="metric-body">
+              <span class="metric-label">ONDA</span>
+              <span id="hud-wave" class="metric-value">0 / 5</span>
+            </div>
+          </div>
+
+          <div class="hud-metric metric-kills" title="Inimigos abatidos nesta fase">
+            <span class="metric-icon">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 19.5l5.2-5.2M19.5 19.5l-5.2-5.2M6 4l11.5 11.5M18 4L6.5 15.5M4 6l2-2 2 2M20 6l-2-2-2 2"/></svg>
+            </span>
+            <div class="metric-body">
+              <span class="metric-label">ABATES</span>
+              <span id="hud-kills" class="metric-value">0</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="hud-right">
+          <button id="btn-speed" class="btn btn-control" title="Velocidade (Tecla F)">1x</button>
+          <button id="btn-pause" class="btn btn-control" title="Pausar / Retomar (Espaço)" aria-label="Pausar"></button>
+          <button id="btn-music" class="btn btn-control active-toggle" title="Música Tema (Tecla M)" aria-label="Música"></button>
+          <button id="btn-mute" class="btn btn-control" title="Som Geral" aria-label="Som"></button>
+          <button id="btn-game-lore" class="btn btn-control" title="Crônicas & Lore de Velkar" aria-label="Lore">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h10a2 2 0 0 1 2 2v2h-3V6a2 2 0 0 0-2-2"/><path d="M6 4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V6"/><path d="M8.5 9.5h6M8.5 13h6M8.5 16h3.5"/></svg>
+          </button>
+          <button id="btn-game-codex" class="btn btn-control" title="Grimório & Bestiário" aria-label="Grimório">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4.5A2.5 2.5 0 0 1 7.5 2H19v18H7.5A2.5 2.5 0 0 0 5 22V4.5z"/><path d="M5 19.5A2.5 2.5 0 0 1 7.5 17H19"/><path d="M12 6.5v5M9.8 9h4.4"/></svg>
+          </button>
+          <button id="btn-game-settings" class="btn btn-control" title="Opções & Áudio" aria-label="Opções">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.4M12 18.8v2.4M4.8 4.8l1.7 1.7M17.5 17.5l1.7 1.7M2.8 12h2.4M18.8 12h2.4M4.8 19.2l1.7-1.7M17.5 6.5l1.7-1.7"/></svg>
+          </button>
+          <button id="btn-restart-stage" class="btn btn-control" title="Reiniciar Fase" aria-label="Reiniciar Fase">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3L4.5 9"/><path d="M4.5 4.5V9H9"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Main Battle Workspace -->
+      <div class="battle-main">
+        <!-- Arena + Bottom Abilities Bar -->
+        <div class="arena-column">
+          <div class="canvas-wrapper" id="canvas-wrapper">
+            <canvas id="game-canvas" width="960" height="580"></canvas>
+
+            <!-- Barra de Vida do Boss -->
+            <div id="boss-bar-container" class="boss-bar-container hidden">
+              <div class="boss-bar-header">
+                <span id="boss-bar-name" class="boss-bar-name">O CARRASCO DA VILA</span>
+                <span id="boss-bar-hp-text" class="boss-bar-hp-text">1200 / 1200</span>
+              </div>
+              <div class="boss-bar-track">
+                <div id="boss-bar-fill" class="boss-bar-fill"></div>
+                <div id="boss-bar-shield" class="boss-bar-shield"></div>
+              </div>
+              <div id="boss-bar-trait" class="boss-bar-trait"></div>
+            </div>
+
+            <!-- Banner Estilo Soulsborne -->
+            <div id="souls-banner" class="souls-banner hidden">
+              <div class="souls-banner-line"></div>
+              <div id="souls-banner-text" class="souls-banner-text">GRANDE INIMIGO ABATIDO</div>
+              <div id="souls-banner-sub" class="souls-banner-sub"></div>
+              <div class="souls-banner-line"></div>
+            </div>
+
+            <!-- Alerta de modo de mira de habilidade / Ponto de Vigília -->
+            <div id="targeting-hint" class="targeting-hint hidden">
+              <span id="targeting-hint-text">Selecione um alvo no campo de batalha</span>
+              <button id="btn-cancel-target" class="btn btn-ghost btn-xs">Cancelar (Esc)</button>
+            </div>
+
+            <!-- Barra Flutuante de Confirmação por Toque (Mobile Precision) -->
+            <div id="touch-confirm-bar" class="touch-confirm-bar hidden" role="dialog" aria-label="Confirmar posicionamento">
+              <div class="touch-confirm-info">
+                <strong id="touch-confirm-title">Erguer Torre</strong>
+                <span id="touch-confirm-sub">Arraste no mapa para ajustar</span>
+              </div>
+              <div class="touch-confirm-actions">
+                <button id="btn-touch-confirm" class="btn btn-gold btn-sm">Confirmar</button>
+                <button id="btn-touch-cancel" class="btn btn-outline btn-sm">Cancelar</button>
+              </div>
+            </div>
+
+            <!-- Balão Guiado da 1ª Partida (Fase 1) -->
+            <div id="tutorial-tip" class="tutorial-tip hidden" role="status" aria-live="polite">
+              <div class="tutorial-tip-head">
+                <span id="tutorial-step-badge" class="tutorial-step-badge">DICA 1 / 3</span>
+                <button id="btn-tutorial-skip" class="tutorial-skip-btn" title="Dispensar dicas iniciais">Pular dicas</button>
+              </div>
+              <p id="tutorial-tip-text" class="tutorial-tip-text"></p>
+            </div>
+
+            <!-- Mini-Card de Inspeção de Inimigo na Arena -->
+            <div id="enemy-inspect-card" class="enemy-inspect-card hidden" aria-live="polite">
+              <div class="enemy-inspect-head">
+                <canvas id="enemy-inspect-portrait" class="enemy-inspect-portrait" width="40" height="40"></canvas>
+                <div class="enemy-inspect-titles">
+                  <div id="enemy-inspect-name" class="enemy-inspect-name">Inimigo</div>
+                  <div id="enemy-inspect-sub" class="enemy-inspect-sub">Terrestre</div>
+                </div>
+                <button id="btn-close-enemy-inspect" class="btn-icon btn-icon-xs" title="Fechar" aria-label="Fechar">
+                  <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+                </button>
+              </div>
+              <div class="enemy-inspect-hpbar">
+                <div id="enemy-inspect-hpfill" class="enemy-inspect-hpfill"></div>
+                <div id="enemy-inspect-shieldfill" class="enemy-inspect-shieldfill"></div>
+              </div>
+              <div id="enemy-inspect-stats" class="enemy-inspect-stats"></div>
+              <div id="enemy-inspect-tags" class="enemy-inspect-tags"></div>
+            </div>
+
+            <!-- Overlay de Pausa -->
+            <div id="pause-overlay" class="pause-overlay hidden">
+              <div class="pause-box">
+                <h3>PAUSA</h3>
+                <p>Pressione Espaço para retomar a vigília junto à Fogueira.</p>
+                <button id="btn-resume-overlay" class="btn btn-gold">Retomar Batalha</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Barra de Abas Móvel (oculta no desktop; economiza tela em celulares/tablets) -->
+          <div id="mobile-dock-bar" class="mobile-dock-bar" aria-label="Painéis de batalha">
+            <button id="btn-mobile-tab-prev" class="mobile-tab-arrow" title="Aba anterior" aria-label="Aba anterior">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>
+            </button>
+            <div class="mobile-tab-pills" role="tablist">
+              <button class="mobile-tab-btn active" data-mobile-tab-btn="arsenal" role="tab" aria-selected="true">Arsenal</button>
+              <button class="mobile-tab-btn" data-mobile-tab-btn="abilities" role="tab" aria-selected="false">Encant.</button>
+              <button class="mobile-tab-btn" data-mobile-tab-btn="inspector" role="tab" aria-selected="false">
+                <span id="mobile-inspector-tab-label">Inspetor</span>
+                <span id="mobile-inspector-dot" class="mobile-tab-dot hidden"></span>
+              </button>
+            </div>
+            <button id="btn-mobile-tab-next" class="mobile-tab-arrow" title="Próxima aba" aria-label="Próxima aba">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
+            </button>
+            <button id="btn-mobile-dock-toggle" class="mobile-tab-arrow mobile-dock-collapse" title="Recolher ou expandir painel" aria-label="Recolher painel">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+            </button>
+          </div>
+
+          <!-- Barra Inferior: Onda + Habilidades Ativas -->
+          <div class="bottom-bar">
+            <div class="wave-control-box">
+              <div class="wave-btn-group">
+                <button id="btn-next-wave" class="btn btn-gold wave-btn">
+                  <span class="wave-btn-title" id="btn-next-wave-label">Invocar Onda 1</span>
+                  <span class="wave-btn-sub" id="btn-next-wave-sub">Enter para iniciar</span>
+                </button>
+                <button id="btn-auto-wave" class="btn btn-outline btn-auto-wave" title="Auto-Onda: invoca a próxima onda automaticamente">
+                  <svg class="ico ico-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 11.5a7.5 7.5 0 0 1 13-5.1L19.5 8.5"/><path d="M19.5 4.5v4h-4"/><path d="M19.5 12.5a7.5 7.5 0 0 1-13 5.1L4.5 15.5"/><path d="M4.5 19.5v-4h4"/></svg>
+                  <span>Auto</span>
+                </button>
+              </div>
+              <div class="wave-preview-box" id="wave-preview-box" role="button" tabindex="0" title="Clique para ver detalhes completos da próxima onda">
+                <div class="wave-preview-title">
+                  <span>PRÓXIMA ONDA</span>
+                  <span class="wave-preview-hint">Detalhes ▾</span>
+                </div>
+                <div id="wave-preview-list" class="wave-preview-list"></div>
+                <div id="wave-preview-popover" class="wave-preview-popover hidden" role="dialog" aria-label="Detalhes da próxima onda"></div>
+              </div>
+            </div>
+
+            <div class="abilities-bar">
+              <div class="abilities-label">
+                <span>ENCANTAMENTOS</span>
+                <small id="abilities-label-sub">Selados até compra</small>
+              </div>
+              <div id="abilities-list" class="abilities-list"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Painel Lateral Direito: Torres & Inspetor -->
+        <aside class="battle-sidebar">
+          <div class="sidebar-section arsenal-section">
+            <div class="sidebar-header">
+              <h3>ARSENAL DE TORRES</h3>
+              <span class="hotkey-hint">Teclas 1–6</span>
+            </div>
+            <div id="tower-shop-grid" class="tower-shop-grid"></div>
+          </div>
+
+          <!-- Inspetor de Torre Selecionada (ou Forja de Construção / Dica) -->
+          <div class="sidebar-section inspector-section" id="inspector-panel">
+            <div id="inspector-empty" class="inspector-empty">
+              <div class="inspector-empty-icon" aria-hidden="true">
+                <svg class="ico ico-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5l2.1 6.4L20.5 12l-6.4 3.1L12 21.5l-2.1-6.4L3.5 12l6.4-3.1L12 2.5z"/></svg>
+              </div>
+              <h4>Selecione ou Construa</h4>
+              <p id="inspector-stage-tip">Escolha uma torre acima e clique em terreno livre fora do caminho para erguê-la.</p>
+              <div class="legend-mini">
+                <span><i class="dot dot-air"></i> Antiaéreo</span>
+                <span><i class="dot dot-bleed"></i> Sangue</span>
+                <span><i class="dot dot-frost"></i> Geada</span>
+                <span><i class="dot dot-rot"></i> Podridão</span>
+              </div>
+            </div>
+
+            <!-- Painel da Forja: escolher nível/ramo já desbloqueado para construir direto -->
+            <div id="inspector-forge" class="inspector-forge hidden">
+              <div class="inspector-top">
+                <div class="inspector-head-wrap">
+                  <canvas id="forge-preview" class="insp-preview" width="52" height="52"></canvas>
+                  <div>
+                    <div class="inspector-title-row">
+                      <h4 id="forge-tower-name">Besta da Vigília</h4>
+                      <span id="forge-badge" class="level-badge">Nv. 1</span>
+                    </div>
+                    <div id="forge-tower-sub" class="insp-role">Forja Direta • Clique no terreno</div>
+                  </div>
+                </div>
+                <button id="btn-close-forge" class="btn-icon" title="Cancelar construção (Esc)" aria-label="Cancelar">
+                  <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+                </button>
+              </div>
+              <div class="forge-hint">Projetos já aprimorados podem ser erguidos prontos com taxa de forja (+28% / +36% / +45%).</div>
+              <div id="forge-presets-list" class="forge-presets-list"></div>
+            </div>
+
+            <div id="inspector-content" class="inspector-content hidden">
+              <div class="inspector-top">
+                <div class="inspector-head-wrap">
+                  <canvas id="insp-preview" class="insp-preview" width="52" height="52"></canvas>
+                  <div>
+                    <div class="inspector-title-row">
+                      <h4 id="insp-name">Besta da Vigília</h4>
+                      <span id="insp-level" class="level-badge">Nv. 1</span>
+                    </div>
+                    <div id="insp-role" class="insp-role">Tiro Rápido • Terrestre &amp; Aéreo</div>
+                  </div>
+                </div>
+                <button id="btn-close-inspector" class="btn-icon" title="Fechar (Esc)" aria-label="Fechar">
+                  <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+                </button>
+              </div>
+
+              <div id="insp-stats" class="insp-stats"></div>
+              <div id="insp-debuff-alert" class="insp-debuff-alert hidden"></div>
+
+              <div id="insp-rally-row" class="insp-rally-row hidden">
+                <button id="btn-set-rally" class="btn btn-outline btn-sm insp-rally-btn" title="Reposicionar Cavaleiros Espectrais na estrada (Tecla P)">
+                  <svg class="ico ico-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 20V4.5"/><path d="M6 5h11l-2.5 4L17 13H6"/></svg>
+                  <span>Mover Ponto de Vigília (P)</span>
+                </button>
+              </div>
+
+              <div class="insp-targeting">
+                <span class="insp-sub-label">Prioridade de Alvo</span>
+                <div id="insp-target-btns" class="target-btn-group">
+                  <button data-mode="first" class="target-btn active">Primeiro</button>
+                  <button data-mode="strong" class="target-btn">Forte</button>
+                  <button data-mode="last" class="target-btn">Último</button>
+                  <button data-mode="close" class="target-btn">Perto</button>
+                </div>
+              </div>
+
+              <div id="insp-upgrades" class="insp-upgrades"></div>
+
+              <div class="insp-footer">
+                <div id="insp-kills" class="insp-kills">Abates: 0 • Dano: 0</div>
+                <button id="btn-sell-tower" class="btn btn-danger-ghost btn-sm" title="Vender torre (Tecla Delete)">
+                  Vender (+<span id="insp-sell-val">0</span>)
+                </button>
+              </div>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ==================== MODAL VITÓRIA / DERROTA ==================== -->
+    <div id="modal-result" class="modal hidden">
+      <div class="modal-backdrop"></div>
+      <div class="modal-card result-card">
+        <div id="result-eyebrow" class="result-eyebrow">FOGUEIRA ACESA</div>
+        <h2 id="result-title" class="result-title">CHAMA RESTAURADA</h2>
+        <div id="result-stars" class="result-stars"></div>
+        <div id="result-oaths" class="result-oaths hidden"></div>
+        <p id="result-desc" class="result-desc"></p>
+        <div id="result-stats" class="result-stats"></div>
+        <div id="result-mvp" class="result-mvp hidden"></div>
+        <div class="result-actions">
+          <button id="btn-result-next" class="btn btn-gold">Próximo Reino →</button>
+          <button id="btn-result-endless" class="btn btn-ember">Continuar no Modo Infinito (NG+)</button>
+          <button id="btn-result-retry" class="btn btn-outline">Jogar Novamente</button>
+          <button id="btn-result-map" class="btn btn-ghost">Mapa dos Reinos</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== MODAL GRIMÓRIO / BESTIÁRIO ==================== -->
+    <div id="modal-codex" class="modal hidden">
+      <div class="modal-backdrop" data-close-modal="modal-codex"></div>
+      <div class="modal-card codex-card">
+        <div class="modal-header">
+          <div>
+            <h2>Grimório das Cinzas</h2>
+            <p class="modal-sub">Registros de bastilhas, bestas, Lordes e aflições de batalha.</p>
+          </div>
+          <button class="btn-icon" data-close-modal="modal-codex" aria-label="Fechar">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+          </button>
+        </div>
+
+        <div class="codex-tabs">
+          <button class="codex-tab active" data-tab="towers">Torres &amp; Ramos</button>
+          <button class="codex-tab" data-tab="enemies">Bestiário</button>
+          <button class="codex-tab" data-tab="bosses">Lordes</button>
+          <button class="codex-tab" data-tab="status">Aflições &amp; Regras</button>
+        </div>
+
+        <div id="codex-body" class="codex-body"></div>
+      </div>
+    </div>
+
+    <!-- ==================== MODAL CRÔNICAS & LORE ==================== -->
+    <div id="modal-lore" class="modal hidden">
+      <div class="modal-backdrop" data-close-modal="modal-lore"></div>
+      <div class="modal-card lore-card">
+        <div class="modal-header">
+          <div>
+            <h2>Crônicas de Velkar</h2>
+            <p class="modal-sub">Registros da Árvore-Pira, da Noite da Fenda e dos Senhores Caídos.</p>
+          </div>
+          <button class="btn-icon" data-close-modal="modal-lore" aria-label="Fechar">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+          </button>
+        </div>
+
+        <div class="codex-tabs lore-tabs">
+          <button class="codex-tab lore-tab active" data-lore-tab="chronicles">A Era das Cinzas</button>
+          <button class="codex-tab lore-tab" data-lore-tab="realms">Os Reinos</button>
+          <button class="codex-tab lore-tab" data-lore-tab="lords">Senhores Caídos</button>
+          <button class="codex-tab lore-tab" data-lore-tab="orders">Ordens &amp; Rituais</button>
+        </div>
+
+        <div id="lore-body" class="lore-body"></div>
+      </div>
+    </div>
+
+    <!-- ==================== MODAL COMO JOGAR ==================== -->
+    <div id="modal-help" class="modal hidden">
+      <div class="modal-backdrop" data-close-modal="modal-help"></div>
+      <div class="modal-card help-card">
+        <div class="modal-header">
+          <h2>Guia do Cinza-Jurado</h2>
+          <button class="btn-icon" data-close-modal="modal-help" aria-label="Fechar">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+          </button>
+        </div>
+        <div class="help-body">
+          <div class="help-grid">
+            <div class="help-item">
+              <h4>
+                <svg class="ico ico-accent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5c2.2 3.2 4.8 5.8 4.8 9.7a4.8 4.8 0 1 1-9.6 0c0-1.9.9-3.9 2.1-5.5.2 1.4.8 2.2 1.6 2.6-.4-2.3.1-4.8 1.1-6.8z"/></svg>
+                Objetivo
+              </h4>
+              <p>Impeça que as hordas alcancem a <strong>Pira de Vigília</strong>. Cada província possui cinco ondas culminando em um Senhor Caído; o Trono da Árvore-Pira exige dez ondas e dois guardiões.</p>
+            </div>
+            <div class="help-item">
+              <h4>
+                <svg class="ico ico-accent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h13l2 3h3l-2.5 2.5H15v3.5l2.5 2H6.5L9 17v-3.5H6L3 8z"/></svg>
+                Torres &amp; Forja Persistente
+              </h4>
+              <p>No <strong>Nível 2</strong>, cada torre se divide em dois ramos (Nv. 3) e uma Ascensão (Nv. 4). Projetos forjados permanecem gravados para compra direta em fases futuras.</p>
+            </div>
+            <div class="help-item">
+              <h4>
+                <svg class="ico ico-accent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 7c3.2.4 5.8 2.2 7.5 4.8-2.2-.3-4.2.2-6 1.4 2.4.7 4.4 1.6 6.2 3.1-1.6.1-3.1.6-4.4 1.5 3.2.5 5.6-.3 6.7-2.2 1.1 1.9 3.5 2.7 6.7 2.2-1.3-.9-2.8-1.4-4.4-1.5 1.8-1.5 3.8-2.4 6.2-3.1-1.8-1.2-3.8-1.7-6-1.4C16.2 9.2 18.8 7.4 22 7c-3.8-.8-7.4.6-10 3.7C9.4 7.6 5.8 6.2 2 7z"/></svg>
+                Inimigos Alados
+              </h4>
+              <p>Criaturas voadoras só podem ser alvejadas por torres antiaéreas: <strong>Besta</strong>, <strong>Balista</strong>, <strong>Obelisco da Geada</strong> e <strong>Altar Arcano</strong>.</p>
+            </div>
+            <div class="help-item">
+              <h4>
+                <svg class="ico ico-accent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5l2.1 6.4L20.5 12l-6.4 3.1L12 21.5l-2.1-6.4L3.5 12l6.4-3.1L12 2.5z"/></svg>
+                Encantamentos
+              </h4>
+              <p>Os quatro Encantamentos iniciam selados em cada reino. Acumule Runas em combate para rompê-los e conjurá-los conforme a recarga.</p>
+            </div>
+            <div class="help-item">
+              <h4>
+                <svg class="ico ico-accent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.2C9 7.8 6.5 10.8 6.5 14.3a5.5 5.5 0 1 0 11 0c0-3.5-2.5-6.5-5.5-11.1z"/></svg>
+                Aflições &amp; Reações Elementais
+              </h4>
+              <p><strong>Estilhaçar:</strong> Geada + Balista/Morteiro (+35% dano e estilhaços).<br/><strong>Choque Térmico:</strong> Fogo + Geada (quebra 35% armadura).<br/><strong>Sangue Corrupto:</strong> Podridão + Hemorragia (+45% acúmulo).<br/><strong>Condutividade:</strong> Geada + Raio (+2 saltos e +25% dano).</p>
+            </div>
+            <div class="help-item">
+              <h4>
+                <svg class="ico ico-accent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="1.5"/><path d="M7 10h2M11 10h2M15 10h2M7 14h10"/></svg>
+                Atalhos
+              </h4>
+              <p><code>1–6</code> Torres • <code>Q W E R</code> Encantamentos • <code>U / I</code> Aprimorar (Ramo A/B) • <code>P</code> Ponto de Vigília (Santuário) • <code>T</code> Alvo • <code>Del</code> Vender • <code>Enter</code> Onda • <code>Espaço</code> Pausa • <code>F</code> Veloc. • <code>M</code> Música • <code>Esc</code> Cancelar.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== MODAL CONFIRMAR REINICIAR SAVE ==================== -->
+    <div id="modal-reset-save" class="modal hidden">
+      <div class="modal-backdrop" data-close-modal="modal-reset-save"></div>
+      <div class="modal-card confirm-reset-card">
+        <div class="confirm-reset-sigil" aria-hidden="true">
+          <svg class="ico ico-xl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a7 7 0 0 0-7 7c0 2.5 1.2 4.3 2.5 5.4V18a1 1 0 0 0 1 1h7a1 1 0 0 0 1-1v-2.6c1.3-1.1 2.5-2.9 2.5-5.4a7 7 0 0 0-7-7z"/><circle cx="9.2" cy="10.8" r="1.4" fill="currentColor" stroke="none"/><circle cx="14.8" cy="10.8" r="1.4" fill="currentColor" stroke="none"/><path d="M10.5 19v-2.2M13.5 19v-2.2"/></svg>
+        </div>
+        <div class="result-eyebrow confirm-reset-eyebrow">EXTINGUIR REGISTROS</div>
+        <h2 class="confirm-reset-title">Reiniciar Progresso?</h2>
+        <p class="confirm-reset-desc">
+          Todo o progresso salvo neste navegador será apagado: reinos desbloqueados, estrelas de Graça, projetos da Forja, recordes NG+ e bestiário.
+        </p>
+        <div id="reset-save-summary" class="reset-save-summary"></div>
+        <div class="confirm-reset-actions">
+          <button id="btn-cancel-reset-save" class="btn btn-outline" data-close-modal="modal-reset-save">Cancelar</button>
+          <button id="btn-confirm-reset-save" class="btn btn-danger-solid">Apagar Progresso</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== MODAL ALTAR DAS CINZAS (RELÍQUIAS & JURAMENTOS) ==================== -->
+    <div id="modal-altar" class="modal hidden">
+      <div class="modal-backdrop" data-close-modal="modal-altar"></div>
+      <div class="modal-card altar-card">
+        <div class="modal-header">
+          <div>
+            <h2>Altar das Cinzas</h2>
+            <p class="modal-sub">Equipe até duas Relíquias com suas Estrelas de Vigília ou sele Juramentos de Desafio.</p>
+          </div>
+          <button class="btn-icon" data-close-modal="modal-altar" aria-label="Fechar">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+          </button>
+        </div>
+        <div id="altar-body" class="altar-body"></div>
+      </div>
+    </div>
+
+    <!-- ==================== MODAL OPÇÕES & SAVE ==================== -->
+    <div id="modal-settings" class="modal hidden">
+      <div class="modal-backdrop" data-close-modal="modal-settings"></div>
+      <div class="modal-card settings-card">
+        <div class="modal-header">
+          <div>
+            <h2>Opções &amp; Registros</h2>
+            <p class="modal-sub">Ajuste áudio, efeitos visuais e faça cópia de segurança do seu progresso.</p>
+          </div>
+          <button class="btn-icon" data-close-modal="modal-settings" aria-label="Fechar">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+          </button>
+        </div>
+        <div class="settings-body">
+          <div class="settings-section">
+            <h3 class="settings-section-title">Áudio</h3>
+            <div class="settings-slider-row">
+              <div class="settings-slider-head">
+                <label for="opt-music-vol">Volume da Música</label>
+                <span id="opt-music-vol-val" class="settings-val">28%</span>
+              </div>
+              <input id="opt-music-vol" type="range" min="0" max="100" step="1" value="28" class="settings-range" />
+            </div>
+            <div class="settings-slider-row">
+              <div class="settings-slider-head">
+                <label for="opt-sfx-vol">Volume dos Efeitos (SFX)</label>
+                <span id="opt-sfx-vol-val" class="settings-val">35%</span>
+              </div>
+              <input id="opt-sfx-vol" type="range" min="0" max="100" step="1" value="35" class="settings-range" />
+            </div>
+          </div>
+
+          <div class="settings-section">
+            <h3 class="settings-section-title">Combate &amp; Visuais</h3>
+            <label class="settings-toggle-row">
+              <div>
+                <strong>Textos Flutuantes</strong>
+                <small>Exibe Runas ganhas, críticos e aflições sobre a arena.</small>
+              </div>
+              <input id="opt-floating-text" type="checkbox" checked />
+            </label>
+            <label class="settings-toggle-row">
+              <div>
+                <strong>Tremer Tela (Screen Shake)</strong>
+                <small>Impacto cinematográfico em explosões, Lordes e golpes do Colosso.</small>
+              </div>
+              <input id="opt-screen-shake" type="checkbox" checked />
+            </label>
+            <label class="settings-toggle-row">
+              <div>
+                <strong>Auto-Onda Padrão</strong>
+                <small>Chama automaticamente a próxima onda logo após limpar a atual.</small>
+              </div>
+              <input id="opt-auto-wave" type="checkbox" />
+            </label>
+          </div>
+
+          <div class="settings-section">
+            <h3 class="settings-section-title">Exportar / Importar Save</h3>
+            <p class="settings-save-hint">Como o jogo salva no navegador local, você pode copiar seu código de progresso para guardar ou restaurar em outro dispositivo.</p>
+            <div class="settings-save-actions">
+              <button id="btn-export-save" class="btn btn-gold btn-sm">Copiar Código do Save</button>
+              <button id="btn-import-save" class="btn btn-outline btn-sm">Importar Código</button>
+            </div>
+            <textarea id="opt-save-code" class="settings-save-textarea" rows="3" placeholder="Cole aqui um código VELKAR1:... para importar ou clique em Copiar Código do Save"></textarea>
+            <div id="opt-save-feedback" class="settings-save-feedback hidden"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== MODAL CONFIRMAÇÃO DE AÇÃO EM BATALHA ==================== -->
+    <div id="modal-confirm-action" class="modal hidden">
+      <div class="modal-backdrop" data-close-modal="modal-confirm-action"></div>
+      <div class="modal-card confirm-reset-card">
+        <div class="confirm-reset-sigil" aria-hidden="true">
+          <svg class="ico ico-xl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5L21 19.5H3L12 3.5z"/><path d="M12 9.5v4.5"/><circle cx="12" cy="16.8" r="0.9" fill="currentColor" stroke="none"/></svg>
+        </div>
+        <div class="result-eyebrow confirm-reset-eyebrow">BATALHA EM ANDAMENTO</div>
+        <h2 id="confirm-action-title" class="confirm-reset-title">Abandonar a Vigília?</h2>
+        <p id="confirm-action-desc" class="confirm-reset-desc">O progresso desta partida atual será perdido.</p>
+        <div class="confirm-reset-actions">
+          <button id="btn-confirm-action-cancel" class="btn btn-outline" data-close-modal="modal-confirm-action">Continuar Jogando</button>
+          <button id="btn-confirm-action-yes" class="btn btn-danger-solid">Confirmar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== MODAL SALÃO DE FEITOS (CONQUISTAS & TÍTULOS) ==================== -->
+    <div id="modal-achievements" class="modal hidden">
+      <div class="modal-backdrop" data-close-modal="modal-achievements"></div>
+      <div class="modal-card achievements-card">
+        <div class="modal-header">
+          <div>
+            <h2>Salão de Feitos</h2>
+            <p class="modal-sub">Conquistas dos Cinza-Jurados e Títulos heráldicos para sua tela inicial.</p>
+          </div>
+          <button class="btn-icon" data-close-modal="modal-achievements" aria-label="Fechar">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+          </button>
+        </div>
+        <div id="achievements-body" class="achievements-body"></div>
+      </div>
+    </div>
+
+    <!-- ==================== TOAST DE CONQUISTA DESBLOQUEADA ==================== -->
+    <div id="achievement-toast" class="achievement-toast hidden" role="status" aria-live="polite">
+      <div id="achievement-toast-icon" class="achievement-toast-icon"></div>
+      <div class="achievement-toast-body">
+        <span class="achievement-toast-eyebrow">FEITO CONQUISTADO</span>
+        <strong id="achievement-toast-name">Primeira Vigília</strong>
+        <span id="achievement-toast-sub">Título desbloqueado</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts carregados em ordem (compatível com file:// sem necessidade de servidor) -->
+  <script src="js/audio.js"></script>
+  <script src="js/music.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/icons.js"></script>
+  <script src="js/data/towers.js"></script>
+  <script src="js/data/abilities.js"></script>
+  <script src="js/data/enemies.js"></script>
+  <script src="js/data/stages.js"></script>
+  <script src="js/data/lore.js"></script>
+  <script src="js/data/meta.js"></script>
+  <script src="js/art.js"></script>
+  <script src="js/renderer.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/ui.js"></script>
+</body>
+</html>
