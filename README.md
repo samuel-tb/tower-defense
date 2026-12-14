@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/favicon.svg" alt="Brasão de Bastião das Cinzas" width="84" height="84" />
+<img src="assets/icons/favicon.svg" alt="Brasão de Bastião das Cinzas" width="84" height="84" />
 
 # BASTIÃO DAS CINZAS
 
@@ -90,7 +90,7 @@ Combinar torres de elementos complementares ativa reações especiais com dano b
 
 <div align="center">
 
-| <img src="assets/sprites/boss_executioner.png" width="88" alt="O Carrasco da Vila" /> | <img src="assets/sprites/boss_godrick.png" width="88" alt="Aldric, o Enxertado" /> | <img src="assets/sprites/boss_sulyvahn.png" width="88" alt="Pontífice Valerius" /> | <img src="assets/sprites/boss_rennala.png" width="88" alt="Selene, Rainha do Véu Lunar" /> | <img src="assets/sprites/boss_placidusax.png" width="88" alt="Dragão Vaelorax" /> | <img src="assets/sprites/boss_soul_of_cinder.png" width="88" alt="Soberano das Cinzas" /> | <img src="assets/sprites/boss_abyss_titan.png" width="88" alt="Valkor, o Colosso do Eclipse" /> |
+| <img src="assets/sprites/portraits/boss_executioner.png" width="88" alt="O Carrasco da Vila" /> | <img src="assets/sprites/portraits/boss_godrick.png" width="88" alt="Aldric, o Enxertado" /> | <img src="assets/sprites/portraits/boss_sulyvahn.png" width="88" alt="Pontífice Valerius" /> | <img src="assets/sprites/portraits/boss_rennala.png" width="88" alt="Selene, Rainha do Véu Lunar" /> | <img src="assets/sprites/portraits/boss_placidusax.png" width="88" alt="Dragão Vaelorax" /> | <img src="assets/sprites/portraits/boss_soul_of_cinder.png" width="88" alt="Soberano das Cinzas" /> | <img src="assets/sprites/portraits/boss_abyss_titan.png" width="88" alt="Valkor, o Colosso do Eclipse" /> |
 | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | **O Carrasco** | **Aldric** | **Valerius** | **Selene** *(Voadora)* | **Vaelorax** *(Voador)* | **Soberano das Cinzas** | **Valkor** *(Fase XI)* |
 
@@ -118,8 +118,8 @@ Combinar torres de elementos complementares ativa reações especiais com dano b
 ## Áudio e Trilha Sonora Procedural
 
 Sem arquivos `.mp3` pesados: toda a sonorização é sintetizada em tempo real via **Web Audio API**:
-- **`js/music.js`**: 13 composições originais medievais/dark fantasy com reverb de catedral procedural, instrumentos sintetizados (*alaúde, harpa, celesta, flauta, órgão, cordas, coro, trompas, sinos e tímpanos*) e **camada dinâmica de intensidade** quando um Senhor Caído entra na arena.
-- **`js/audio.js`**: efeitos sonoros de disparo, explosão, hemorragia, geada, upgrade, venda, vitória, derrota e entrada de chefe.
+- **`js/audio/music.js`**: 13 composições originais medievais/dark fantasy com reverb de catedral procedural, instrumentos sintetizados (*alaúde, harpa, celesta, flauta, órgão, cordas, coro, trompas, sinos e tímpanos*) e **camada dinâmica de intensidade** quando um Senhor Caído entra na arena.
+- **`js/audio/audio.js`**: efeitos sonoros de disparo, explosão, hemorragia, geada, upgrade, venda, vitória, derrota e entrada de chefe.
 - **Opções de Áudio & Save:** sliders independentes de **Volume da Música** e **Volume dos Efeitos (SFX)**, toggles de *Textos Flutuantes*, *Screen Shake* e *Auto-Onda*, além de **Exportar / Importar Save** (`VELKAR1:...`).
 
 ---
@@ -148,27 +148,36 @@ Todos os módulos utilizam o namespace global `window.TD` e carregam em ordem de
 
 ```text
 tower-defense/
-├── index.html                  # Estrutura das 3 telas, HUD, Dock Móvel e 8 modais
-├── styles.css                  # Design system Dark Fantasy + responsividade completa
+├── index.html                  # Ponto de entrada na raiz (pronto para GitHub Pages)
 ├── README.md                   # Esta documentação
-├── CONTEXTO.md                 # Documento técnico de arquitetura e handoff
+├── css/                        # Estilos modularizados por tela e responsabilidade
+│   ├── base.css                # Tokens (:root), reset, ícones SVG, botões e scrollbar
+│   ├── title.css               # Tela inicial Soulsborne e brasão de título
+│   ├── stages.css              # Mapa dos Reinos, faixa do Altar, Eclipse XI & Boss Rush
+│   ├── battle.css              # Arena, HUD, Boss Bar, ondas, Encantamentos, toque e tutorial
+│   ├── sidebar.css             # Painel lateral (Arsenal, Forja Direta e Inspetor)
+│   ├── modals.css              # Grimório, Lore, Guia, Altar, Opções, Feitos, MVP e Toast
+│   └── responsive.css          # Breakpoints completos (desktop, tablet e Dock Móvel)
 ├── assets/
-│   ├── favicon.svg / .png      # Brasão da Pira de Vigília
+│   ├── icons/                  # Favicon SVG e PNG (Brasão da Pira de Vigília)
 │   ├── backgrounds/            # 11 mapas 2.5D PBR normal-mapped (960×580)
 │   └── sprites/
-│       ├── *.png               # 24 retratos (10 monstros, 12 bosses, 2 espectros)
+│       ├── portraits/          # 24 retratos (10 monstros, 12 bosses, 2 espectros)
 │       ├── sheets/             # 24 sprite sheets animados quadro-a-quadro
 │       ├── towers/             # 18 sprites 2.5D evolutivos (Base, Ramo A e Ramo B)
 │       └── props/              # 15 props 3D PBR de cenário + Pira de Vigília
 └── js/
-    ├── audio.js                # Motor procedural de SFX (Web Audio API)
-    ├── music.js                # Sintetizador musical com 13 trilhas + intensidade de Boss
-    ├── storage.js              # Persistência localStorage + Export/Import (VELKAR1:)
-    ├── icons.js                # Iconografia heráldica SVG inline
-    ├── art.js                  # Biblioteca visual 2.5D, sprite sheets e miniaturas
-    ├── renderer.js             # Renderizador Canvas 2.5D (Y-sorting, luz, clima, previews)
-    ├── engine.js               # Loop principal, física, reações elementais, Bosses e NG+
-    ├── ui.js                   # Controlador de interface, Dock Móvel, Touch Confirm e modais
+    ├── audio/
+    │   ├── audio.js            # Motor procedural de SFX (Web Audio API)
+    │   └── music.js            # Sintetizador musical com 13 trilhas + intensidade de Boss
+    ├── core/
+    │   ├── storage.js          # Persistência localStorage + Export/Import (VELKAR1:)
+    │   ├── engine.js           # Loop principal, física, reações elementais, Bosses e NG+
+    │   └── ui.js               # Controlador de interface, Dock Móvel, Touch Confirm e modais
+    ├── render/
+    │   ├── icons.js            # Iconografia heráldica SVG inline
+    │   ├── art.js              # Biblioteca visual 2.5D, sprite sheets e miniaturas
+    │   └── renderer.js         # Renderizador Canvas 2.5D (Y-sorting, luz, clima, previews)
     └── data/
         ├── towers.js           # 6 torres, ramificações A/B, Ascensões Nv.4 e Forja
         ├── abilities.js        # 4 Encantamentos ativos (Q, W, E, R)

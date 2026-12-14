@@ -1,0 +1,377 @@
+/* ==================== STAGE SELECT ==================== */
+#screen-stages {
+  padding: 20px 28px 24px;
+  overflow: hidden;
+  background:
+    var(--grain),
+    radial-gradient(ellipse at 50% 0%, rgba(191, 160, 90, 0.06), transparent 52%),
+    radial-gradient(ellipse at 50% 100%, rgba(120, 42, 18, 0.07), transparent 55%),
+    #0a0908;
+}
+
+.stages-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 18px;
+  flex-shrink: 0;
+}
+
+.stages-header-left {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+}
+
+.stages-header-left > .btn {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.section-title {
+  font-family: var(--font-display);
+  font-size: 1.48rem;
+  font-weight: 600;
+  color: var(--gold-bright);
+  letter-spacing: 0.1em;
+}
+
+.section-sub {
+  font-family: var(--font-prose);
+  font-size: 0.98rem;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.stages-header-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.stat-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 12px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, rgba(32, 26, 18, 0.9), rgba(18, 15, 11, 0.95));
+  border: 1px solid var(--border-strong);
+  font-family: var(--font-display);
+  font-weight: 600;
+  color: var(--gold-bright);
+  font-size: 0.8rem;
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+}
+
+.stages-grid {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(288px, 100%), 1fr));
+  grid-auto-rows: max-content;
+  align-content: start;
+  gap: 16px;
+  padding-right: 6px;
+  padding-bottom: 16px;
+}
+
+.stage-card {
+  position: relative;
+  border-radius: 2px;
+  background: var(--grain), linear-gradient(180deg, #171411 0%, #0f0d0b 100%);
+  border: 1px solid var(--border);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(235, 215, 168, 0.06);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.stage-card.stage-card-epic {
+  border-color: rgba(215, 184, 114, 0.56);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.72), inset 0 0 24px rgba(191, 160, 90, 0.08);
+}
+
+.stage-card.stage-card-epic .stage-banner-top span:first-child {
+  color: var(--gold-bright);
+}
+
+.stage-card:not(.locked):hover {
+  transform: translateY(-2px);
+  border-color: var(--gold);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.75);
+}
+
+.stage-card.locked {
+  opacity: 0.5;
+  filter: grayscale(0.65);
+}
+
+.stage-banner {
+  height: 114px;
+  flex-shrink: 0;
+  position: relative;
+  border-bottom: 1px solid rgba(191, 160, 90, 0.28);
+  overflow: hidden;
+  background: #0a0908;
+}
+
+.stage-thumb-canvas {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.4s ease;
+}
+
+.stage-card:not(.locked):hover .stage-thumb-canvas {
+  transform: scale(1.05);
+}
+
+.stage-banner-overlay {
+  position: absolute;
+  inset: 0;
+  padding: 10px 13px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background: linear-gradient(180deg, rgba(8, 7, 6, 0.72) 0%, rgba(8, 7, 6, 0.12) 48%, rgba(8, 7, 6, 0.9) 100%);
+}
+
+.stage-banner-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-family: var(--font-display);
+  font-size: 0.68rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  font-weight: 600;
+  color: rgba(235, 224, 198, 0.88);
+}
+
+.stage-card-stars {
+  display: inline-flex;
+  align-items: center;
+  color: var(--gold-bright);
+}
+
+.stage-card-title {
+  font-family: var(--font-display);
+  font-size: 1.08rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: #f4ebd4;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.95);
+}
+
+.stage-card-body {
+  padding: 12px 14px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+}
+
+.stage-meta-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.stage-biome-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.72rem;
+  color: var(--gold);
+  font-weight: 600;
+  letter-spacing: 0.03em;
+}
+
+.stage-music-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--font-prose);
+  font-style: italic;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.stage-card-desc {
+  font-family: var(--font-prose);
+  font-size: 0.92rem;
+  color: var(--text-muted);
+  line-height: 1.4;
+  flex: 1;
+}
+
+.stage-boss-line {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 0.76rem;
+  padding: 5px 8px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, rgba(138, 29, 36, 0.22), rgba(20, 14, 12, 0.55));
+  border: 1px solid rgba(196, 59, 67, 0.28);
+  border-left: 2px solid var(--crimson-bright);
+  color: #e4c2c5;
+}
+
+.stage-boss-thumb {
+  width: 36px;
+  height: 36px;
+  border-radius: 2px;
+  background: rgba(8, 7, 6, 0.85);
+  border: 1px solid rgba(191, 160, 90, 0.3);
+  flex-shrink: 0;
+}
+
+.stage-card-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.stage-card-actions .btn {
+  flex: 1;
+}
+
+/* Fase Extra XI — O Eclipse Primordial */
+.stage-card-eclipse {
+  border-color: rgba(196, 59, 67, 0.62) !important;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.8), inset 0 0 26px rgba(138, 29, 36, 0.16);
+  background: var(--grain), linear-gradient(180deg, rgba(30, 13, 14, 0.96) 0%, rgba(14, 8, 9, 0.98) 100%);
+}
+
+.stage-card-eclipse:not(.locked):hover {
+  border-color: var(--ember-bright) !important;
+  box-shadow: 0 14px 36px rgba(138, 29, 36, 0.32), inset 0 0 28px rgba(196, 88, 36, 0.14);
+}
+
+.stage-card-eclipse .stage-banner-top span:first-child {
+  color: #e49a9f;
+}
+
+.stage-card-eclipse .stage-card-title {
+  color: #f0d797;
+}
+
+/* Card Boss Rush — Corte dos Senhores */
+.stage-card-bossrush {
+  border-color: rgba(217, 119, 6, 0.52);
+  box-shadow: 0 10px 28px rgba(124, 45, 18, 0.34), inset 0 1px 0 rgba(251, 191, 36, 0.16);
+}
+
+.stage-card-bossrush .stage-banner-top {
+  color: #fde68a;
+}
+
+/* Faixa de Resumo do Altar & Selos de Juramentos */
+.altar-count-badge {
+  display: inline-block;
+  margin-left: 2px;
+  padding: 1px 5px;
+  border-radius: 2px;
+  background: rgba(8, 7, 6, 0.55);
+  border: 1px solid rgba(228, 203, 141, 0.32);
+  font-size: 0.62rem;
+  color: var(--gold-bright);
+  font-variant-numeric: tabular-nums;
+}
+
+.stages-loadout-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 8px 12px;
+  margin-bottom: 14px;
+  background: var(--grain), linear-gradient(180deg, #17130f 0%, #100d0b 100%);
+  border: 1px solid rgba(191, 160, 90, 0.25);
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+
+.loadout-strip-items {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  min-width: 0;
+}
+
+.loadout-strip-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-display);
+  font-size: 0.68rem;
+  letter-spacing: 0.14em;
+  color: var(--gold);
+  font-weight: 600;
+}
+
+.loadout-empty-note {
+  font-family: var(--font-prose);
+  font-style: italic;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+
+.loadout-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 2px;
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.loadout-chip em {
+  font-style: normal;
+  font-weight: 400;
+  opacity: 0.85;
+}
+
+.loadout-chip-relic {
+  background: rgba(191, 160, 90, 0.14);
+  border: 1px solid rgba(191, 160, 90, 0.38);
+  color: var(--gold-bright);
+}
+
+.loadout-chip-oath {
+  background: rgba(154, 38, 46, 0.22);
+  border: 1px solid rgba(204, 72, 82, 0.5);
+  color: #f0b2b6;
+}
+
+.stage-oath-seal {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 6px;
+  border-radius: 2px;
+  font-family: var(--font-display);
+  font-size: 0.6rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  background: rgba(154, 38, 46, 0.24);
+  border: 1px solid rgba(204, 72, 82, 0.5);
+  color: #f2b4b8;
+}

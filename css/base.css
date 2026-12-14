@@ -1,0 +1,332 @@
+/* ==========================================================================
+   BASTIÃO DAS CINZAS — Dark Fantasy / Soulsborne Visual System
+   ========================================================================== */
+
+:root {
+  --bg-void: #080706;
+  --bg-iron: #110f0d;
+  --bg-panel: #15120f;
+  --bg-panel-deep: #0e0c0a;
+  --bg-card: #1b1713;
+  --bg-card-hover: #241e18;
+
+  --gold: #bfa05a;
+  --gold-bright: #e4cb8d;
+  --gold-dim: #6f5a2c;
+  --gold-faint: rgba(191, 160, 90, 0.14);
+
+  --ember: #c45824;
+  --ember-bright: #e07b42;
+  --crimson: #8a1d24;
+  --crimson-bright: #c43b43;
+  --frost: #7aaec4;
+  --rot: #ad3f5b;
+  --arcane: #8f7fb8;
+  --air: #74b49a;
+  --success: #6fa37b;
+
+  --text-main: #e5dcc8;
+  --text-muted: #9e9380;
+  --text-dim: #6b6254;
+
+  --border: rgba(191, 160, 90, 0.22);
+  --border-strong: rgba(191, 160, 90, 0.48);
+  --border-subtle: rgba(229, 220, 200, 0.08);
+  --shadow-deep: 0 22px 54px rgba(0, 0, 0, 0.86);
+
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='0.045'/%3E%3C/svg%3E");
+
+  --font-display: "Cinzel", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+  --font-prose: "Crimson Pro", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+  --font-ui: "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  background: var(--bg-void);
+  color: var(--text-main);
+  font-family: var(--font-ui);
+  overflow: hidden;
+  user-select: none;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+#app {
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  position: relative;
+  overflow: hidden;
+  background: var(--bg-void);
+}
+
+.hidden {
+  display: none !important;
+}
+
+.screen {
+  position: absolute;
+  inset: 0;
+  display: none;
+  flex-direction: column;
+}
+
+.screen.active {
+  display: flex;
+}
+
+/* ==================== HERALDIC SVG ICONS ==================== */
+.ico {
+  width: 15px;
+  height: 15px;
+  display: inline-block;
+  vertical-align: -0.16em;
+  flex-shrink: 0;
+}
+
+.ico-xs { width: 12px; height: 12px; }
+.ico-sm { width: 13px; height: 13px; }
+.ico-lg { width: 24px; height: 24px; }
+.ico-xl { width: 28px; height: 28px; }
+.ico-accent { color: var(--gold); }
+.ico-air { color: var(--air); }
+.ico-crimson { color: #d6767c; }
+.ico-ember { color: var(--ember-bright); }
+.ico-arcane { color: var(--arcane); }
+
+.stars-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.ico-star {
+  width: 14px;
+  height: 14px;
+}
+
+.ico-star.filled {
+  color: var(--gold-bright);
+  filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.85));
+}
+
+.ico-star.empty {
+  color: rgba(191, 160, 90, 0.35);
+}
+
+.result-stars .ico-star {
+  width: 26px;
+  height: 26px;
+}
+
+.result-stars .stars-row {
+  gap: 8px;
+}
+
+/* ==================== BUTTONS (FORGED IRON & BRASS) ==================== */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 8px 15px;
+  border-radius: 2px;
+  border: 1px solid var(--border);
+  background: linear-gradient(180deg, #211c17 0%, #14110e 100%);
+  color: var(--text-main);
+  box-shadow: inset 0 1px 0 rgba(235, 215, 168, 0.08), 0 2px 6px rgba(0, 0, 0, 0.45);
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.1s ease;
+}
+
+.btn:hover:not(:disabled) {
+  background: linear-gradient(180deg, #2c251e 0%, #1b1612 100%);
+  border-color: var(--border-strong);
+  color: var(--gold-bright);
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.btn-gold {
+  background: linear-gradient(180deg, #9f7c38 0%, #6f521e 100%);
+  border-color: #d7bb74;
+  color: #161006;
+  font-weight: 700;
+  text-shadow: 0 1px 0 rgba(255, 240, 198, 0.25);
+  box-shadow: inset 0 1px 0 rgba(255, 244, 212, 0.35), 0 4px 14px rgba(0, 0, 0, 0.55);
+}
+
+.btn-gold:hover:not(:disabled) {
+  background: linear-gradient(180deg, #b69044 0%, #836226 100%);
+  border-color: #edd596;
+  color: #120d04;
+}
+
+.btn-ember {
+  background: linear-gradient(180deg, #8e351a 0%, #5c1e10 100%);
+  border-color: #c86f42;
+  color: #f3e4d4;
+  box-shadow: inset 0 1px 0 rgba(255, 200, 160, 0.2), 0 4px 12px rgba(0, 0, 0, 0.55);
+}
+
+.btn-ember:hover:not(:disabled) {
+  background: linear-gradient(180deg, #a64121 0%, #702614 100%);
+  border-color: #df8a5a;
+  color: #fff6ec;
+}
+
+.btn-outline {
+  background: rgba(16, 14, 12, 0.82);
+  border-color: var(--gold-dim);
+  color: var(--gold-bright);
+}
+
+.btn-outline:hover:not(:disabled) {
+  background: rgba(191, 160, 90, 0.12);
+  border-color: var(--gold);
+  color: #f4e2b0;
+}
+
+.btn-ghost {
+  background: transparent;
+  border-color: var(--border-subtle);
+  color: var(--text-muted);
+  box-shadow: none;
+}
+
+.btn-ghost:hover:not(:disabled) {
+  color: var(--text-main);
+  border-color: var(--border);
+  background: rgba(229, 220, 200, 0.05);
+}
+
+.btn-danger-ghost {
+  background: rgba(138, 29, 36, 0.14);
+  border-color: rgba(196, 59, 67, 0.34);
+  color: #df9aa0;
+  box-shadow: none;
+}
+
+.btn-danger-ghost:hover:not(:disabled) {
+  background: rgba(138, 29, 36, 0.32);
+  border-color: var(--crimson-bright);
+  color: #f9d8db;
+}
+
+.btn-danger-solid {
+  background: linear-gradient(180deg, #982028 0%, #641319 100%);
+  border: 1px solid #c95860;
+  color: #f8e8e9;
+  font-weight: 700;
+  box-shadow: inset 0 1px 0 rgba(255, 195, 195, 0.2), 0 4px 14px rgba(0, 0, 0, 0.6);
+}
+
+.btn-danger-solid:hover:not(:disabled) {
+  background: linear-gradient(180deg, #b02832 0%, #7a1820 100%);
+  color: #fff;
+}
+
+.btn-sm {
+  font-size: 0.72rem;
+  padding: 6px 11px;
+  letter-spacing: 0.07em;
+}
+
+.btn-xs {
+  font-size: 0.68rem;
+  padding: 4px 8px;
+}
+
+.btn-control {
+  min-width: 34px;
+  height: 30px;
+  padding: 0 9px;
+  font-family: var(--font-ui);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  background: linear-gradient(180deg, #1b1713 0%, #120f0c 100%);
+  border-color: var(--border);
+  color: var(--text-muted);
+}
+
+.btn-control:hover:not(:disabled) {
+  color: var(--gold-bright);
+}
+
+.btn-control.active-toggle {
+  border-color: var(--gold);
+  background: rgba(191, 160, 90, 0.16);
+  color: var(--gold-bright);
+}
+
+.btn-icon {
+  width: 26px;
+  height: 26px;
+  border-radius: 2px;
+  border: 1px solid var(--border-subtle);
+  background: rgba(0, 0, 0, 0.25);
+  color: var(--text-muted);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: color 0.14s, border-color 0.14s, background 0.14s;
+}
+
+.btn-icon:hover {
+  color: var(--gold-bright);
+  border-color: var(--border);
+  background: rgba(191, 160, 90, 0.08);
+}
+
+/* Utilitários de Texto & Custo */
+.cost-strike {
+  opacity: 0.55;
+  font-size: 0.66rem;
+  margin-right: 2px;
+}
+
+.text-crimson {
+  color: #e47880;
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgba(0, 0, 0, 0.3);
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(191, 160, 90, 0.28);
+  border-radius: 1px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(191, 160, 90, 0.5);
+}

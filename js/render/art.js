@@ -168,7 +168,7 @@
       entry.img.onerror = () => {
         entry.failed = true;
       };
-      entry.img.src = `assets/sprites/${id}.png`;
+      entry.img.src = `assets/sprites/portraits/${id}.png`;
 
       // 2. Sprite Sheet animado quadro-a-quadro (assets/sprites/sheets/<id>.png)
       if (cfg.frames > 1) {
