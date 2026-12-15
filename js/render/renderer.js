@@ -1136,6 +1136,11 @@
         }
       }
 
+      // 9B. Placas de hover dos Pontos de Terreno Estratégicos (acima de props/torres para nunca serem cortadas)
+      if (stage.terrainSpots && stage.terrainSpots.length > 0) {
+        this.drawTerrainSpotHoverPlaque(ctx, engine, stage);
+      }
+
       // 10. Textos Flutuantes (sempre em pé e legíveis)
       for (const ft of engine.floatingTexts) {
         const alpha = Math.max(0, Math.min(1, ft.life / ft.maxLife));
@@ -1224,29 +1229,28 @@
               nowSec,
               { hidePips: preset.level === 1 }
             );
-            ctx.globalAlpha = 0.96;
-            ctx.font = '600 10.5px "Cinzel", Georgia, serif';
-            ctx.textAlign = 'center';
+            ctx.globalAlpha = 0.98;
             const tag = isInf ? `${preset.badge} • ∞` : `${preset.badge} • ${preset.directCost} Runas`;
-            const tw = ctx.measureText(tag).width + 14;
-            ctx.fillStyle = 'rgba(12, 10, 8, 0.92)';
-            ctx.fillRect(gx - tw / 2, gy + 18, tw, 18);
-            ctx.strokeStyle = ok ? (spotDef ? spotDef.color : '#bfa05a') : '#c43b43';
-            ctx.lineWidth = 1;
-            ctx.strokeRect(gx - tw / 2, gy + 18, tw, 18);
-            ctx.fillStyle = ok ? '#e4cb8d' : '#e4a4a8';
-            ctx.fillText(tag, gx, gy + 30.5);
+            this.drawGothicPlaque(ctx, gx, gy + 28, tag, {
+              borderColor: ok ? (spotDef ? spotDef.color : '#bfa05a') : '#c43b43',
+              textColor: ok ? '#efe0b4' : '#f1b3b7',
+              font: '600 10px "Cinzel", Georgia, serif',
+              padX: 10,
+              height: 19
+            });
 
             if (spotDef && ok) {
-              const bTag = `${spotDef.name}: ${spotDef.shortLabel}`;
-              ctx.font = '700 9.5px "Cinzel", Georgia, serif';
-              const bw = ctx.measureText(bTag).width + 12;
-              ctx.fillStyle = 'rgba(12, 10, 8, 0.94)';
-              ctx.fillRect(gx - bw / 2, gy - 44, bw, 16);
-              ctx.strokeStyle = spotDef.color;
-              ctx.strokeRect(gx - bw / 2, gy - 44, bw, 16);
-              ctx.fillStyle = spotDef.color;
-              ctx.fillText(bTag, gx, gy - 32.5);
+              const bonusLbl = TD.getTerrainSpotBonusLabel
+                ? TD.getTerrainSpotBonusLabel(spot.type, def.id)
+                : spotDef.shortLabel;
+              this.drawGothicPlaque(ctx, gx, gy - 44, `${spotDef.name} • ${bonusLbl}`, {
+                borderColor: spotDef.color,
+                textColor: spotDef.accent || spotDef.color,
+                font: '700 9.5px "Cinzel", Georgia, serif',
+                padX: 10,
+                height: 18,
+                glowColor: spotDef.glow
+              });
             }
 
             if (!ok) {
@@ -2117,84 +2121,651 @@
       ctx.restore();
     }
 
+    drawGothicPlaque(ctx, cx, cy, text, opts = {}) {
+      const font = opts.font || '700 8.8px "Cinzel", Georgia, serif';
+      const subText = opts.subText || '';
+      const subFont = opts.subFont || '700 8.5px "Cinzel", Georgia, serif';
+      const padX = opts.padX !== undefined ? opts.padX : 9;
+      const borderColor = opts.borderColor || '#bfa05a';
+      const textColor = opts.textColor || '#e8d5a3';
+      const subColor = opts.subColor || borderColor;
+      const alpha = opts.alpha !== undefined ? opts.alpha : 1;
+
+      ctx.save();
+      ctx.globalAlpha *= alpha;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+
+      ctx.font = font;
+      let w = ctx.measureText(text).width;
+      if (subText) {
+        ctx.font = subFont;
+        w = Math.max(w, ctx.measureText(subText).width);
+      }
+      const boxW = Math.ceil(w + padX * 2);
+      const boxH = opts.height || (subText ? 30 : 17);
+      const x0 = cx - boxW * 0.5;
+      const y0 = cy - boxH * 0.5;
+      const ch = 4;
+
+      // Sombra suave da placa sobre o terreno
+      ctx.fillStyle = 'rgba(4, 3, 2, 0.56)';
+      ctx.beginPath();
+      ctx.moveTo(x0 + ch + 1, y0 + 2);
+      ctx.lineTo(x0 + boxW - ch + 1, y0 + 2);
+      ctx.lineTo(x0 + boxW + 1, y0 + ch + 2);
+      ctx.lineTo(x0 + boxW + 1, y0 + boxH - ch + 2);
+      ctx.lineTo(x0 + boxW - ch + 1, y0 + boxH + 2);
+      ctx.lineTo(x0 + ch + 1, y0 + boxH + 2);
+      ctx.lineTo(x0 + 1, y0 + boxH - ch + 2);
+      ctx.lineTo(x0 + 1, y0 + ch + 2);
+      ctx.closePath();
+      ctx.fill();
+
+      // Corpo chanfrado de obsidiana com gradiente sutil
+      const bg = ctx.createLinearGradient(0, y0, 0, y0 + boxH);
+      bg.addColorStop(0, 'rgba(22, 18, 15, 0.92)');
+      bg.addColorStop(1, 'rgba(9, 7, 6, 0.95)');
+      ctx.fillStyle = bg;
+      ctx.beginPath();
+      ctx.moveTo(x0 + ch, y0);
+      ctx.lineTo(x0 + boxW - ch, y0);
+      ctx.lineTo(x0 + boxW, y0 + ch);
+      ctx.lineTo(x0 + boxW, y0 + boxH - ch);
+      ctx.lineTo(x0 + boxW - ch, y0 + boxH);
+      ctx.lineTo(x0 + ch, y0 + boxH);
+      ctx.lineTo(x0, y0 + boxH - ch);
+      ctx.lineTo(x0, y0 + ch);
+      ctx.closePath();
+      ctx.fill();
+
+      if (opts.glowColor) {
+        const tg = ctx.createLinearGradient(0, y0, 0, y0 + boxH);
+        tg.addColorStop(0, opts.glowColor);
+        tg.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = tg;
+        ctx.fill();
+      }
+
+      // Moldura fina + brilho superior
+      ctx.strokeStyle = borderColor;
+      ctx.lineWidth = 0.95;
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(255, 244, 214, 0.14)';
+      ctx.lineWidth = 0.7;
+      ctx.beginPath();
+      ctx.moveTo(x0 + ch + 1, y0 + 1);
+      ctx.lineTo(x0 + boxW - ch - 1, y0 + 1);
+      ctx.stroke();
+
+      // Pequenos losangos góticos nas extremidades laterais
+      ctx.fillStyle = borderColor;
+      const drawPip = (px, py) => {
+        ctx.beginPath();
+        ctx.moveTo(px, py - 2.1);
+        ctx.lineTo(px + 2.1, py);
+        ctx.lineTo(px, py + 2.1);
+        ctx.lineTo(px - 2.1, py);
+        ctx.closePath();
+        ctx.fill();
+      };
+      drawPip(x0 + 0.5, cy);
+      drawPip(x0 + boxW - 0.5, cy);
+
+      // Texto com sombra de leitura
+      if (subText) {
+        ctx.font = font;
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.78)';
+        ctx.fillText(text, cx, cy - 5.2);
+        ctx.fillStyle = textColor;
+        ctx.fillText(text, cx, cy - 6);
+
+        ctx.font = subFont;
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.78)';
+        ctx.fillText(subText, cx, cy + 6.8);
+        ctx.fillStyle = subColor;
+        ctx.fillText(subText, cx, cy + 6);
+      } else {
+        ctx.font = font;
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.8)';
+        ctx.fillText(text, cx, cy + 1.1);
+        ctx.fillStyle = textColor;
+        ctx.fillText(text, cx, cy + 0.3);
+      }
+
+      ctx.restore();
+    }
+
     drawTerrainSpots(ctx, engine, stage, nowSec) {
       if (!stage.terrainSpots || !TD.getTerrainSpotDef) return;
       const placing = !!engine.placingTowerId;
+      const pointerPt = engine.touchPreview
+        ? engine.touchPreview
+        : (engine.mouse.inside ? engine.mouse : null);
+
+      let snappedSpot = null;
+      if (placing && pointerPt && engine.resolvePlacementCoords) {
+        snappedSpot = engine.resolvePlacementCoords(pointerPt.x, pointerPt.y).spot;
+      }
+
+      const drawOctPath = (cx, cy, rx, ry) => {
+        ctx.beginPath();
+        for (let i = 0; i < 8; i++) {
+          const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
+          const px = cx + Math.cos(a) * rx;
+          const py = cy + Math.sin(a) * ry;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+      };
+
+      const drawExtrudedOct = (cx, cy, rx, ry, h, topA, topB, sideL, sideR, rimCol) => {
+        const pts = [];
+        for (let i = 0; i < 8; i++) {
+          const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
+          pts.push({ x: cx + Math.cos(a) * rx, y: cy + Math.sin(a) * ry });
+        }
+        // Paredes frontais 2.5D (faces visíveis voltadas para baixo)
+        for (let i = 0; i < 8; i++) {
+          const p1 = pts[i];
+          const p2 = pts[(i + 1) % 8];
+          if ((p1.y + p2.y) * 0.5 < cy - ry * 0.15) continue;
+          const midX = (p1.x + p2.x) * 0.5 - cx;
+          ctx.fillStyle = midX < -rx * 0.15 ? sideL : sideR;
+          ctx.beginPath();
+          ctx.moveTo(p1.x, p1.y - h);
+          ctx.lineTo(p2.x, p2.y - h);
+          ctx.lineTo(p2.x, p2.y);
+          ctx.lineTo(p1.x, p1.y);
+          ctx.closePath();
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(6, 5, 4, 0.58)';
+          ctx.lineWidth = 0.85;
+          ctx.stroke();
+        }
+        // Face superior chanfrada
+        const tg = ctx.createRadialGradient(cx - rx * 0.3, cy - h - ry * 0.3, 2, cx, cy - h, rx * 1.15);
+        tg.addColorStop(0, topA);
+        tg.addColorStop(1, topB);
+        ctx.fillStyle = tg;
+        drawOctPath(cx, cy - h, rx, ry);
+        ctx.fill();
+        ctx.strokeStyle = rimCol || 'rgba(10, 8, 7, 0.78)';
+        ctx.lineWidth = 1.05;
+        ctx.stroke();
+
+        // Brilho especular suave na aresta superior esquerda
+        ctx.strokeStyle = 'rgba(255, 245, 220, 0.18)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(pts[4].x, pts[4].y - h);
+        ctx.lineTo(pts[5].x, pts[5].y - h);
+        ctx.lineTo(pts[6].x, pts[6].y - h);
+        ctx.stroke();
+      };
+
+      const drawRunestone = (x, y, h, glowAlpha) => {
+        // Sombra do pequeno obelisco rúnico
+        ctx.fillStyle = 'rgba(4, 3, 6, 0.48)';
+        ctx.beginPath();
+        ctx.ellipse(x + 1.5, y + 1.2, 3.6, 1.9, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Corpo de obsidiana esculpido
+        const sg = ctx.createLinearGradient(x - 3, y - h, x + 3, y);
+        sg.addColorStop(0, '#4a4361');
+        sg.addColorStop(0.5, '#272336');
+        sg.addColorStop(1, '#12101a');
+        ctx.fillStyle = sg;
+        ctx.beginPath();
+        ctx.moveTo(x - 2.6, y);
+        ctx.lineTo(x - 1.8, y - h);
+        ctx.lineTo(x, y - h - 2.2);
+        ctx.lineTo(x + 1.8, y - h);
+        ctx.lineTo(x + 2.6, y);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(10, 8, 16, 0.85)';
+        ctx.lineWidth = 0.7;
+        ctx.stroke();
+
+        // Gema / glifo aceso na face da pedra
+        ctx.fillStyle = `rgba(216, 198, 255, ${glowAlpha})`;
+        ctx.beginPath();
+        ctx.moveTo(x, y - h - 0.5);
+        ctx.lineTo(x + 1.1, y - h * 0.55);
+        ctx.lineTo(x, y - h * 0.25);
+        ctx.lineTo(x - 1.1, y - h * 0.55);
+        ctx.closePath();
+        ctx.fill();
+      };
+
       for (const spot of stage.terrainSpots) {
         const def = TD.getTerrainSpotDef(spot.type);
         if (!def) continue;
         const occupied = engine.towers.some((t) => Math.hypot(t.x - spot.x, t.y - spot.y) < 28);
-        const pulse = 0.5 + 0.5 * Math.sin(nowSec * 2.6 + spot.x * 0.03);
+        const isSnapped = !occupied && snappedSpot === spot;
+        const isHovered = !occupied && !placing && !!pointerPt && Math.hypot(pointerPt.x - spot.x, pointerPt.y - spot.y) < 30;
+        const activeBoost = isSnapped ? 1 : (isHovered ? 0.75 : (placing && !occupied ? 0.55 : 0));
+        const pulse = 0.5 + 0.5 * Math.sin(nowSec * 2.4 + spot.x * 0.035 + spot.y * 0.02);
 
-        ctx.save();
-        ctx.translate(spot.x, spot.y);
+        this.withUprightAt(ctx, spot.x, spot.y, () => {
+          ctx.save();
+          ctx.translate(spot.x, spot.y);
 
-        // Base circular rúnica no solo (elipse 2.5D)
-        const rad = occupied ? 24 : 21;
-        const g = ctx.createRadialGradient(0, 2, 2, 0, 2, rad + 6);
-        g.addColorStop(0, def.fill);
-        g.addColorStop(0.75, def.fill);
-        g.addColorStop(1, 'rgba(0,0,0,0)');
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.ellipse(0, 2, rad + 6, (rad + 6) * 0.62, 0, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Anel esculpido
-        ctx.strokeStyle = def.color;
-        ctx.globalAlpha = occupied ? 0.52 : (placing ? 0.85 + 0.15 * pulse : 0.48 + 0.25 * pulse);
-        ctx.lineWidth = placing && !occupied ? 2.1 : 1.4;
-        ctx.setLineDash(occupied ? [] : [5, 3]);
-        ctx.beginPath();
-        ctx.ellipse(0, 2, rad, rad * 0.62, 0, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.setLineDash([]);
-
-        // Símbolo central quando livre
-        if (!occupied) {
-          ctx.globalAlpha = placing ? 0.95 : 0.72;
-          ctx.strokeStyle = def.color;
-          ctx.fillStyle = def.color;
-          ctx.lineWidth = 1.6;
-          if (spot.type === 'high_ground') {
-            // Chevron duplo (Terreno Elevado)
-            ctx.beginPath();
-            ctx.moveTo(-6, 4); ctx.lineTo(0, -3); ctx.lineTo(6, 4);
-            ctx.moveTo(-5, 9); ctx.lineTo(0, 3); ctx.lineTo(5, 9);
-            ctx.stroke();
-          } else if (spot.type === 'ancient_altar') {
-            // Estrela arcana (Altar Antigo)
-            ctx.beginPath();
-            ctx.moveTo(0, -6); ctx.lineTo(2, 0); ctx.lineTo(7, 2);
-            ctx.lineTo(2, 4); ctx.lineTo(0, 10); ctx.lineTo(-2, 4);
-            ctx.lineTo(-7, 2); ctx.lineTo(-2, 0); ctx.closePath();
-            ctx.fill();
-          } else {
-            // Bigorna / Martelo (Forja em Ruínas)
-            ctx.beginPath();
-            ctx.moveTo(-7, 0); ctx.lineTo(7, 0); ctx.lineTo(4, 4);
-            ctx.lineTo(6, 8); ctx.lineTo(-6, 8); ctx.lineTo(-4, 4); ctx.closePath();
-            ctx.fill();
+          // Sombra de oclusão ambiental ancorando a arquitetura de pedra no terreno
+          if (TD.art && TD.art.drawSoftShadow) {
+            TD.art.drawSoftShadow(ctx, 2, 7.5, 33, 20, 0.52);
+            TD.art.drawSoftShadow(ctx, 0, 5, 29, 17.5, 0.42);
           }
-        }
-        ctx.restore();
 
-        // Legenda flutuante discreta quando construindo torre ou antes da Onda 1
-        if (!occupied && (placing || engine.waveIndex === 0)) {
-          this.withUprightAt(ctx, spot.x, spot.y, () => {
-            ctx.globalAlpha = placing ? 0.94 : 0.78;
-            ctx.font = '700 9px "Cinzel", Georgia, serif';
-            ctx.textAlign = 'center';
-            const lbl = def.shortLabel;
-            const lw = ctx.measureText(lbl).width + 10;
-            ctx.fillStyle = 'rgba(10, 8, 7, 0.85)';
-            ctx.fillRect(spot.x - lw / 2, spot.y + 13, lw, 14);
-            ctx.strokeStyle = def.color;
+          // Aura sutil no solo quando livre em modo construção/hover ou quando ocupada
+          if (activeBoost > 0 || occupied) {
+            const auraR = occupied ? 31 : 33 + activeBoost * 4;
+            const ag = ctx.createRadialGradient(0, 3, 6, 0, 3, auraR);
+            const auraAlpha = isSnapped ? 0.34 : (occupied ? 0.16 : 0.14 + activeBoost * 0.12);
+            ag.addColorStop(0, def.glow);
+            ag.addColorStop(0.6, def.fill);
+            ag.addColorStop(1, 'rgba(0, 0, 0, 0)');
+            ctx.save();
+            ctx.globalAlpha = auraAlpha * (0.85 + 0.15 * pulse);
+            ctx.fillStyle = ag;
+            ctx.beginPath();
+            ctx.ellipse(0, 3, auraR, auraR * 0.62, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+
+          if (spot.type === 'high_ground') {
+            /* === TERRENO ELEVADO: Platô Octogonal Escalonado de Vigia === */
+            // Saia rochosa / base inferior encrustada no solo
+            const baseRx = occupied ? 30.5 : 28.5;
+            const baseRy = occupied ? 18.4 : 17.2;
+            drawExtrudedOct(0, 6.5, baseRx, baseRy, 4.2, '#3c372f', '#25211c', '#2b2620', '#171411', 'rgba(10, 9, 7, 0.85)');
+
+            // Segundo degrau elevado (sensação real de altitude em 2.5D)
+            const topH = occupied ? 4.2 : 5.4;
+            drawExtrudedOct(0, 2.2, occupied ? 25.0 : 23.2, occupied ? 15.0 : 14.0, topH, '#5a5244', '#37322a', '#443d32', '#231f1a', 'rgba(14, 12, 9, 0.85)');
+
+            const topY = 2.2 - topH;
+
+            // Juntas sutis de cantaria no piso superior
+            ctx.strokeStyle = 'rgba(12, 10, 8, 0.35)';
+            ctx.lineWidth = 0.8;
+            ctx.beginPath();
+            ctx.moveTo(-14, topY - 1); ctx.lineTo(14, topY + 1.5);
+            ctx.moveTo(-4, topY - 9); ctx.lineTo(2, topY + 9);
+            ctx.stroke();
+
+            // Aro dourado envelhecido incrustado na pedra + 4 marcas cardeais de alcance
+            const goldAlpha = occupied ? 0.56 : (0.52 + 0.22 * pulse + activeBoost * 0.28);
+            ctx.strokeStyle = `rgba(222, 188, 102, ${Math.min(1, goldAlpha)})`;
+            ctx.lineWidth = isSnapped ? 1.85 : 1.25;
+            ctx.beginPath();
+            ctx.ellipse(0, topY, 17.8, 10.6, 0, 0, Math.PI * 2);
+            ctx.stroke();
+
+            // Marcas cardeais gravadas
+            ctx.strokeStyle = `rgba(245, 223, 156, ${Math.min(1, goldAlpha * 0.9)})`;
+            ctx.lineWidth = 1.2;
+            const ticks = [[0, -10.6, 0, -13.4], [0, 10.6, 0, 13.4], [-17.8, 0, -21.2, 0], [17.8, 0, 21.2, 0]];
+            for (const [x1, y1, x2, y2] of ticks) {
+              ctx.beginPath();
+              ctx.moveTo(x1, topY + y1);
+              ctx.lineTo(x2, topY + y2);
+              ctx.stroke();
+            }
+
+            // Emblema gravado em perspectiva 2.5D no centro do platô quando livre
+            if (!occupied) {
+              ctx.save();
+              ctx.translate(0, topY);
+              ctx.scale(1, 0.62);
+              // Sombra entalhada
+              ctx.strokeStyle = 'rgba(10, 8, 6, 0.72)';
+              ctx.lineWidth = 3.2;
+              ctx.lineCap = 'round';
+              ctx.lineJoin = 'round';
+              ctx.beginPath();
+              ctx.moveTo(-7.5, 2); ctx.lineTo(0, -6.5); ctx.lineTo(7.5, 2);
+              ctx.moveTo(-5.5, 8); ctx.lineTo(0, 1.5); ctx.lineTo(5.5, 8);
+              ctx.stroke();
+
+              // Filete dourado entalhado
+              ctx.strokeStyle = `rgba(245, 223, 156, ${Math.min(1, 0.72 + 0.2 * pulse + activeBoost * 0.2)})`;
+              ctx.lineWidth = 1.8;
+              ctx.stroke();
+              ctx.restore();
+
+              // Partículas sutis de poeira dourada / vento elevado
+              for (let i = 0; i < 3; i++) {
+                const ph = (nowSec * 0.55 + i * 0.33 + spot.x * 0.01) % 1;
+                const mx = Math.sin(nowSec * 1.4 + i * 2.4) * 12;
+                const my = topY - 2 - ph * 18;
+                ctx.fillStyle = `rgba(245, 223, 156, ${Math.sin(ph * Math.PI) * (0.45 + activeBoost * 0.35)})`;
+                ctx.beginPath();
+                ctx.arc(mx, my, 1.15, 0, Math.PI * 2);
+                ctx.fill();
+              }
+            }
+          } else if (spot.type === 'ancient_altar') {
+            /* === ALTAR ANTIGO: Laje de Obsidiana + 4 Pedras Rúnicas === */
+            // Pedras rúnicas traseiras (profundidade 2.5D)
+            const runeGlow = occupied ? 0.55 + 0.25 * pulse : 0.62 + 0.32 * pulse + activeBoost * 0.2;
+            drawRunestone(-17.5, -6.5, 6.2, Math.min(1, runeGlow));
+            drawRunestone(17.5, -6.5, 6.2, Math.min(1, runeGlow));
+
+            // Laje circular esculpida de obsidiana/ardósia escura
+            const aRx = occupied ? 29.8 : 27.5;
+            const aRy = occupied ? 17.8 : 16.5;
+            const sideG = ctx.createLinearGradient(-aRx, 0, aRx, 0);
+            sideG.addColorStop(0, '#2a2538');
+            sideG.addColorStop(0.5, '#191624');
+            sideG.addColorStop(1, '#0e0c15');
+            ctx.fillStyle = sideG;
+            ctx.beginPath();
+            ctx.ellipse(0, 5.5, aRx, aRy, 0, 0, Math.PI);
+            ctx.lineTo(-aRx, 1.5);
+            ctx.ellipse(0, 1.5, aRx, aRy, 0, Math.PI, 0, true);
+            ctx.closePath();
+            ctx.fill();
+
+            const slabG = ctx.createRadialGradient(-8, -3, 2, 0, 1.5, aRx + 1);
+            slabG.addColorStop(0, '#3a344c');
+            slabG.addColorStop(0.6, '#231f31');
+            slabG.addColorStop(1, '#14111d');
+            ctx.fillStyle = slabG;
+            ctx.beginPath();
+            ctx.ellipse(0, 1.5, aRx, aRy, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(10, 8, 16, 0.88)';
+            ctx.lineWidth = 1.1;
+            ctx.stroke();
+
+            // Rim-light frio lunar na borda superior-esquerda
+            ctx.strokeStyle = 'rgba(216, 204, 255, 0.22)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.ellipse(0, 1.5, aRx - 1, aRy - 0.7, 0, Math.PI * 0.95, Math.PI * 1.75);
+            ctx.stroke();
+
+            // Juntas radiais das lajes de pedra
+            ctx.strokeStyle = 'rgba(8, 6, 14, 0.45)';
             ctx.lineWidth = 0.85;
-            ctx.strokeRect(spot.x - lw / 2, spot.y + 13, lw, 14);
-            ctx.fillStyle = def.color;
-            ctx.fillText(lbl, spot.x, spot.y + 23);
+            for (let i = 0; i < 6; i++) {
+              const a = (i / 6) * Math.PI * 2 + 0.25;
+              ctx.beginPath();
+              ctx.moveTo(Math.cos(a) * 10, 1.5 + Math.sin(a) * 6);
+              ctx.lineTo(Math.cos(a) * 26, 1.5 + Math.sin(a) * 15.5);
+              ctx.stroke();
+            }
+
+            // Círculo rúnico astrolábico girando lentamente em perspectiva 2.5D
+            ctx.save();
+            ctx.translate(0, 1.5);
+            ctx.scale(1, 0.6);
+            const ringAlpha = occupied ? 0.54 : (0.58 + 0.25 * pulse + activeBoost * 0.28);
+
+            // Brilho difuso interno do selo
+            const coreG = ctx.createRadialGradient(0, 0, 1, 0, 0, 20);
+            coreG.addColorStop(0, `rgba(182, 158, 255, ${occupied ? 0.14 : 0.24 + 0.1 * pulse})`);
+            coreG.addColorStop(1, 'rgba(148, 114, 245, 0)');
+            ctx.fillStyle = coreG;
+            ctx.beginPath();
+            ctx.arc(0, 0, 20, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.rotate(nowSec * 0.24);
+            ctx.strokeStyle = `rgba(182, 158, 255, ${Math.min(1, ringAlpha)})`;
+            ctx.lineWidth = isSnapped ? 1.9 : 1.35;
+            ctx.beginPath();
+            ctx.arc(0, 0, 20.5, 0, Math.PI * 2);
+            ctx.stroke();
+
+            ctx.strokeStyle = `rgba(221, 208, 255, ${Math.min(1, ringAlpha * 0.72)})`;
+            ctx.lineWidth = 0.95;
+            ctx.beginPath();
+            ctx.arc(0, 0, 15.8, 0, Math.PI * 2);
+            ctx.stroke();
+
+            // 8 glifos/marcas rúnicas gravadas entre os dois anéis
+            for (let i = 0; i < 8; i++) {
+              const a = (i / 8) * Math.PI * 2;
+              ctx.beginPath();
+              ctx.moveTo(Math.cos(a) * 16.2, Math.sin(a) * 16.2);
+              ctx.lineTo(Math.cos(a) * 20.2, Math.sin(a) * 20.2);
+              ctx.stroke();
+            }
+
+            // Estrela arcana de 8 pontas gravada no centro quando livre
+            if (!occupied) {
+              ctx.rotate(-nowSec * 0.48);
+              ctx.fillStyle = `rgba(221, 208, 255, ${Math.min(1, 0.72 + 0.22 * pulse + activeBoost * 0.18)})`;
+              ctx.beginPath();
+              for (let i = 0; i < 8; i++) {
+                const a = (i / 8) * Math.PI * 2;
+                const r = i % 2 === 0 ? 10.5 : 3.4;
+                const px = Math.cos(a) * r;
+                const py = Math.sin(a) * r;
+                if (i === 0) ctx.moveTo(px, py);
+                else ctx.lineTo(px, py);
+              }
+              ctx.closePath();
+              ctx.fill();
+            }
+            ctx.restore();
+
+            // Pedras rúnicas frontais
+            drawRunestone(-19.5, 10.2, 5.2, Math.min(1, runeGlow));
+            drawRunestone(19.5, 10.2, 5.2, Math.min(1, runeGlow));
+
+            // Fagulhas arcanas suaves subindo
+            const wispCount = occupied ? 2 : 3;
+            for (let i = 0; i < wispCount; i++) {
+              const ph = (nowSec * 0.62 + i * 0.34 + spot.y * 0.01) % 1;
+              const wx = Math.cos(nowSec * 1.6 + i * 2.1) * (occupied ? 20 : 12);
+              const wy = 0 - ph * 22;
+              ctx.fillStyle = `rgba(216, 198, 255, ${Math.sin(ph * Math.PI) * (0.52 + activeBoost * 0.32)})`;
+              ctx.beginPath();
+              ctx.arc(wx, wy, 1.3 * (1 - ph * 0.3), 0, Math.PI * 2);
+              ctx.fill();
+            }
+          } else {
+            /* === FORJA EM RUÍNAS: Lareira de Basalto Carbonizado + Fissuras de Brasa === */
+            // Borda da lareira de basalto escuro
+            const fRx = occupied ? 29.8 : 27.5;
+            const fRy = occupied ? 17.9 : 16.6;
+            const fSide = ctx.createLinearGradient(-fRx, 0, fRx, 0);
+            fSide.addColorStop(0, '#36261f');
+            fSide.addColorStop(0.5, '#1e1512');
+            fSide.addColorStop(1, '#0f0a08');
+            ctx.fillStyle = fSide;
+            ctx.beginPath();
+            ctx.ellipse(0, 5.8, fRx, fRy, 0, 0, Math.PI);
+            ctx.lineTo(-fRx, 1.8);
+            ctx.ellipse(0, 1.8, fRx, fRy, 0, Math.PI, 0, true);
+            ctx.closePath();
+            ctx.fill();
+
+            // Face superior carbonizada
+            const fTop = ctx.createRadialGradient(0, 1.8, 3, 0, 1.8, fRx);
+            fTop.addColorStop(0, '#382219');
+            fTop.addColorStop(0.55, '#251a16');
+            fTop.addColorStop(1, '#16100d');
+            ctx.fillStyle = fTop;
+            ctx.beginPath();
+            ctx.ellipse(0, 1.8, fRx, fRy, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(10, 7, 5, 0.88)';
+            ctx.lineWidth = 1.1;
+            ctx.stroke();
+
+            // Meia-mureta traseira em ruínas (dá silhueta arquitetônica 2.5D sem tampar torres!)
+            const wallBlocks = [
+              { a0: Math.PI * 1.08, a1: Math.PI * 1.34, h: 6.5 },
+              { a0: Math.PI * 1.37, a1: Math.PI * 1.64, h: 8.2 },
+              { a0: Math.PI * 1.67, a1: Math.PI * 1.92, h: 5.5 }
+            ];
+            for (const blk of wallBlocks) {
+              const x0 = Math.cos(blk.a0) * 25.5;
+              const y0 = 1.8 + Math.sin(blk.a0) * 15.2;
+              const x1 = Math.cos(blk.a1) * 25.5;
+              const y1 = 1.8 + Math.sin(blk.a1) * 15.2;
+              const xm = Math.cos((blk.a0 + blk.a1) * 0.5) * 25.5;
+              const ym = 1.8 + Math.sin((blk.a0 + blk.a1) * 0.5) * 15.2;
+              ctx.fillStyle = '#332823';
+              ctx.beginPath();
+              ctx.moveTo(x0, y0);
+              ctx.quadraticCurveTo(xm, ym, x1, y1);
+              ctx.lineTo(x1, y1 - blk.h);
+              ctx.quadraticCurveTo(xm, ym - blk.h - 1.2, x0, y0 - blk.h);
+              ctx.closePath();
+              ctx.fill();
+              ctx.strokeStyle = 'rgba(10, 7, 5, 0.85)';
+              ctx.lineWidth = 0.85;
+              ctx.stroke();
+              // Topo iluminado quente
+              ctx.strokeStyle = 'rgba(244, 174, 114, 0.25)';
+              ctx.beginPath();
+              ctx.moveTo(x0, y0 - blk.h);
+              ctx.quadraticCurveTo(xm, ym - blk.h - 1.2, x1, y1 - blk.h);
+              ctx.stroke();
+            }
+
+            // Brilho interno das brasas nas fissuras do piso
+            const emberPulse = 0.62 + 0.38 * Math.sin(nowSec * 3.4 + spot.x * 0.05);
+            const emberG = ctx.createRadialGradient(0, 2, 1, 0, 2, 20);
+            emberG.addColorStop(0, `rgba(251, 146, 60, ${occupied ? 0.24 : 0.38 * emberPulse})`);
+            emberG.addColorStop(0.55, `rgba(217, 78, 22, ${occupied ? 0.12 : 0.18 * emberPulse})`);
+            emberG.addColorStop(1, 'rgba(180, 50, 12, 0)');
+            ctx.fillStyle = emberG;
+            ctx.beginPath();
+            ctx.ellipse(0, 2, 21, 12.5, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Fissuras incandescentes radiais nas pedras da forja
+            ctx.strokeStyle = `rgba(248, 152, 72, ${Math.min(1, (occupied ? 0.48 : 0.56) * emberPulse + activeBoost * 0.35)})`;
+            ctx.lineWidth = isSnapped ? 1.55 : 1.1;
+            const cracks = [
+              [[-6, 1], [-14, -2], [-21, 0]],
+              [[6, 1], [15, -1], [22, 2]],
+              [[-3, 5], [-9, 9], [-14, 11]],
+              [[4, 5], [11, 8], [15, 10]],
+              [[0, -4], [-3, -9], [2, -12]]
+            ];
+            for (const pts of cracks) {
+              ctx.beginPath();
+              ctx.moveTo(pts[0][0], pts[0][1] + 1.5);
+              ctx.lineTo(pts[1][0], pts[1][1] + 1.5);
+              ctx.lineTo(pts[2][0], pts[2][1] + 1.5);
+              ctx.stroke();
+            }
+
+            // Aro metálico forjado
+            ctx.strokeStyle = `rgba(234, 138, 69, ${Math.min(1, (occupied ? 0.42 : 0.48 + 0.18 * pulse) + activeBoost * 0.36)})`;
+            ctx.lineWidth = isSnapped ? 1.85 : 1.2;
+            ctx.beginPath();
+            ctx.ellipse(0, 1.8, 20.5, 12.2, 0, 0, Math.PI * 2);
+            ctx.stroke();
+
+            // Silhueta esculpida de bigorna sobre brasas quando livre
+            if (!occupied) {
+              ctx.save();
+              ctx.translate(0, 1.2);
+              // Sombra da bigorna
+              ctx.fillStyle = 'rgba(8, 5, 4, 0.78)';
+              ctx.beginPath();
+              ctx.moveTo(-9, -3); ctx.lineTo(9, -3); ctx.lineTo(5.5, 1.2);
+              ctx.lineTo(7.5, 5.5); ctx.lineTo(-7.5, 5.5); ctx.lineTo(-5.5, 1.2);
+              ctx.closePath();
+              ctx.fill();
+
+              // Corpo metálico aquecido
+              const anvG = ctx.createLinearGradient(0, -4, 0, 5);
+              anvG.addColorStop(0, '#ffd4a3');
+              anvG.addColorStop(0.45, '#e68a45');
+              anvG.addColorStop(1, '#7c3214');
+              ctx.fillStyle = anvG;
+              ctx.beginPath();
+              ctx.moveTo(-8, -3.6); ctx.lineTo(8, -3.6); ctx.lineTo(4.6, 0.6);
+              ctx.lineTo(6.6, 4.5); ctx.lineTo(-6.6, 4.5); ctx.lineTo(-4.6, 0.6);
+              ctx.closePath();
+              ctx.fill();
+              ctx.restore();
+            }
+
+            // Faíscas vivas de brasa subindo da forja
+            const sparkCount = occupied ? 2 : 4;
+            for (let i = 0; i < sparkCount; i++) {
+              const ph = (nowSec * 0.85 + i * 0.27 + spot.x * 0.02) % 1;
+              const sx = Math.sin(nowSec * 3.1 + i * 1.9) * (occupied ? 18 : 11);
+              const sy = 1 - ph * 24;
+              ctx.fillStyle = `rgba(255, 198, 120, ${Math.sin(ph * Math.PI) * (0.68 + activeBoost * 0.25)})`;
+              ctx.beginPath();
+              ctx.arc(sx, sy, 1.35 * (1 - ph * 0.45), 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+
+          // Anel luminoso de encaixe magnético quando o fantasma da torre trava neste ponto
+          if (isSnapped) {
+            const snapR = 29 + 2 * Math.sin(nowSec * 7);
+            ctx.strokeStyle = def.accent || def.color;
+            ctx.lineWidth = 1.9;
+            ctx.beginPath();
+            ctx.ellipse(0, 2, snapR, snapR * 0.61, 0, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+
+          ctx.restore();
+
+          // Placa gótica discreta sob o terreno livre (hover vai no passe superior para nunca ficar atrás de torres)
+          if (!occupied && !isSnapped && !isHovered && (placing || engine.waveIndex === 0)) {
+            const badgeLbl = placing && engine.placingTowerId && TD.getTerrainSpotBonusLabel
+              ? TD.getTerrainSpotBonusLabel(spot.type, engine.placingTowerId)
+              : def.shortLabel;
+            this.drawGothicPlaque(ctx, spot.x, spot.y + 27, badgeLbl, {
+              borderColor: def.color,
+              textColor: def.accent || def.color,
+              glowColor: placing ? def.glow : null,
+              font: '700 8.4px "Cinzel", Georgia, serif',
+              padX: 8,
+              height: 16,
+              alpha: placing ? 0.92 : 0.76
+            });
+          }
+        });
+      }
+    }
+
+    drawTerrainSpotHoverPlaque(ctx, engine, stage) {
+      if (!stage.terrainSpots || !TD.getTerrainSpotDef) return;
+      if (engine.placingTowerId) return;
+      const pointerPt = engine.touchPreview
+        ? engine.touchPreview
+        : (engine.mouse.inside ? engine.mouse : null);
+      if (!pointerPt) return;
+
+      for (const spot of stage.terrainSpots) {
+        const def = TD.getTerrainSpotDef(spot.type);
+        if (!def) continue;
+        const occupied = engine.towers.some((t) => Math.hypot(t.x - spot.x, t.y - spot.y) < 28);
+        if (occupied) continue;
+        if (Math.hypot(pointerPt.x - spot.x, pointerPt.y - spot.y) < 30) {
+          this.withUprightAt(ctx, spot.x, spot.y, () => {
+            this.drawGothicPlaque(ctx, spot.x, spot.y - 34, def.name, {
+              subText: def.shortLabel,
+              borderColor: def.color,
+              textColor: '#f2e4be',
+              subColor: def.accent || def.color,
+              glowColor: def.glow,
+              padX: 11,
+              alpha: 0.98
+            });
           });
+          break;
         }
       }
     }

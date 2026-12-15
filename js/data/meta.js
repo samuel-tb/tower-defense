@@ -345,9 +345,11 @@
       shortLabel: '+15% Alcance',
       desc: 'Posição elevada no relevo: concede +15% de alcance à torre erguida aqui.',
       icon: 'mountain',
-      color: '#eab308',
-      fill: 'rgba(234, 179, 8, 0.16)',
-      stroke: 'rgba(250, 204, 21, 0.85)',
+      color: '#d8b45c',
+      accent: '#f5df9c',
+      glow: 'rgba(216, 180, 92, 0.24)',
+      fill: 'rgba(216, 180, 92, 0.12)',
+      stroke: 'rgba(232, 200, 114, 0.84)',
       rangeBonus: 0.15
     },
     ancient_altar: {
@@ -356,9 +358,11 @@
       shortLabel: '+15% Dano Mágico',
       desc: 'Runa arcana ancestral: concede +15% de dano a Altar Arcano, Obelisco da Geada e espíritos do Santuário (+8% nas demais torres).',
       icon: 'sigil',
-      color: '#a78bfa',
-      fill: 'rgba(139, 92, 246, 0.18)',
-      stroke: 'rgba(167, 139, 250, 0.88)',
+      color: '#a88ef5',
+      accent: '#ddd0ff',
+      glow: 'rgba(148, 114, 245, 0.26)',
+      fill: 'rgba(148, 114, 245, 0.13)',
+      stroke: 'rgba(182, 158, 255, 0.86)',
       magicDamageBonus: 0.15,
       otherDamageBonus: 0.08,
       magicTypes: ['arcane', 'frost', 'shrine']
@@ -369,15 +373,27 @@
       shortLabel: '-15% Upgrade',
       desc: 'Brasas de uma forja esquecida: reduz em 15% o custo de todos os aprimoramentos desta torre.',
       icon: 'anvil',
-      color: '#fb923c',
-      fill: 'rgba(249, 115, 22, 0.16)',
-      stroke: 'rgba(251, 146, 60, 0.88)',
+      color: '#e68a45',
+      accent: '#ffd0a1',
+      glow: 'rgba(234, 110, 42, 0.26)',
+      fill: 'rgba(234, 110, 42, 0.13)',
+      stroke: 'rgba(244, 154, 82, 0.86)',
       upgradeDiscount: 0.15
     }
   };
 
   TD.getTerrainSpotDef = function (type) {
     return TD.TERRAIN_SPOT_TYPES[type] || null;
+  };
+
+  TD.getTerrainSpotBonusLabel = function (type, towerType) {
+    const def = TD.TERRAIN_SPOT_TYPES[type];
+    if (!def) return '';
+    if (type === 'ancient_altar' && towerType) {
+      const isMagic = Array.isArray(def.magicTypes) && def.magicTypes.includes(towerType);
+      return isMagic ? '+15% Dano Mágico' : '+8% Dano';
+    }
+    return def.shortLabel;
   };
 
   /* ==================== PROVAÇÃO DIÁRIA (SEED POR DATA LOCAL) ==================== */

@@ -758,7 +758,11 @@
         if (spot) {
           const sDef = TD.getTerrainSpotDef ? TD.getTerrainSpotDef(spot.type) : null;
           if (sDef) {
-            this.addFloatingText(px, py - 32, `${sDef.name}: ${sDef.shortLabel}`, sDef.color, true);
+            const bonusLbl = TD.getTerrainSpotBonusLabel
+              ? TD.getTerrainSpotBonusLabel(spot.type, tower.type)
+              : sDef.shortLabel;
+            this.spawnBurstParticles(px, py - 6, sDef.accent || sDef.color, 10, 52);
+            this.addFloatingText(px, py - 34, `${sDef.name} • ${bonusLbl}`, sDef.accent || sDef.color, true);
           }
         } else if (preset.level > 1) {
           this.spawnBurstParticles(px, py - 10, '#f4d88c', 12, 65);

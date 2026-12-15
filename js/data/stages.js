@@ -936,18 +936,19 @@
   stage7.paths[1].push({ x: 875, y: 290 });
 
   // Pontos de Terreno Estratégicos validados (3 por província: Terreno Elevado, Altar Antigo, Forja em Ruínas)
+  // Coordenadas garantem folga visual completa de todos os props 2.5D, estradas, placas e fogueira
   const STAGE_TERRAIN_SPOTS = {
-    1:  [{ type: 'ancient_altar', x: 130, y: 230 }, { type: 'ruined_forge', x: 430, y: 330 }, { type: 'high_ground', x: 610, y: 250 }],
-    2:  [{ type: 'ruined_forge', x: 110, y: 370 }, { type: 'high_ground', x: 310, y: 170 }, { type: 'ancient_altar', x: 610, y: 370 }],
-    3:  [{ type: 'high_ground', x: 350, y: 290 }, { type: 'ancient_altar', x: 550, y: 310 }, { type: 'ruined_forge', x: 730, y: 250 }],
-    4:  [{ type: 'ancient_altar', x: 250, y: 290 }, { type: 'ruined_forge', x: 410, y: 170 }, { type: 'high_ground', x: 650, y: 170 }],
-    5:  [{ type: 'ruined_forge', x: 350, y: 290 }, { type: 'high_ground', x: 550, y: 230 }, { type: 'ancient_altar', x: 710, y: 350 }],
-    6:  [{ type: 'high_ground', x: 230, y: 210 }, { type: 'ancient_altar', x: 370, y: 390 }, { type: 'ruined_forge', x: 650, y: 150 }],
-    7:  [{ type: 'ancient_altar', x: 370, y: 290 }, { type: 'ruined_forge', x: 570, y: 270 }, { type: 'high_ground', x: 770, y: 390 }],
-    8:  [{ type: 'ruined_forge', x: 90, y: 230 }, { type: 'high_ground', x: 270, y: 350 }, { type: 'ancient_altar', x: 770, y: 230 }],
-    9:  [{ type: 'high_ground', x: 450, y: 230 }, { type: 'ancient_altar', x: 650, y: 350 }, { type: 'ruined_forge', x: 770, y: 190 }],
-    10: [{ type: 'ancient_altar', x: 270, y: 290 }, { type: 'ruined_forge', x: 770, y: 210 }, { type: 'high_ground', x: 790, y: 410 }],
-    11: [{ type: 'ruined_forge', x: 350, y: 410 }, { type: 'high_ground', x: 590, y: 170 }, { type: 'ancient_altar', x: 770, y: 370 }]
+    1:  [{ type: 'ancient_altar', x: 135, y: 210 }, { type: 'ruined_forge', x: 405, y: 360 }, { type: 'high_ground', x: 655, y: 240 }],
+    2:  [{ type: 'ruined_forge', x: 100, y: 360 }, { type: 'high_ground', x: 555, y: 380 }, { type: 'ancient_altar', x: 765, y: 320 }],
+    3:  [{ type: 'high_ground', x: 355, y: 280 }, { type: 'ancient_altar', x: 535, y: 290 }, { type: 'ruined_forge', x: 725, y: 360 }],
+    4:  [{ type: 'ancient_altar', x: 265, y: 320 }, { type: 'ruined_forge', x: 410, y: 170 }, { type: 'high_ground', x: 645, y: 170 }],
+    5:  [{ type: 'ruined_forge', x: 125, y: 405 }, { type: 'high_ground', x: 555, y: 360 }, { type: 'ancient_altar', x: 725, y: 230 }],
+    6:  [{ type: 'high_ground', x: 265, y: 230 }, { type: 'ancient_altar', x: 435, y: 405 }, { type: 'ruined_forge', x: 675, y: 230 }],
+    7:  [{ type: 'ancient_altar', x: 205, y: 190 }, { type: 'ruined_forge', x: 455, y: 370 }, { type: 'high_ground', x: 745, y: 190 }],
+    8:  [{ type: 'ruined_forge', x: 115, y: 230 }, { type: 'high_ground', x: 625, y: 240 }, { type: 'ancient_altar', x: 775, y: 360 }],
+    9:  [{ type: 'high_ground', x: 215, y: 300 }, { type: 'ancient_altar', x: 455, y: 240 }, { type: 'ruined_forge', x: 765, y: 190 }],
+    10: [{ type: 'ancient_altar', x: 200, y: 290 }, { type: 'ruined_forge', x: 410, y: 280 }, { type: 'high_ground', x: 765, y: 400 }],
+    11: [{ type: 'ancient_altar', x: 160, y: 290 }, { type: 'ruined_forge', x: 360, y: 380 }, { type: 'high_ground', x: 590, y: 200 }]
   };
   for (const st of TD.STAGES) {
     st.terrainSpots = STAGE_TERRAIN_SPOTS[st.id] || [];

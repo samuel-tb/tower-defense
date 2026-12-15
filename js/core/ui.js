@@ -916,7 +916,7 @@
           : !afford
             ? `Runas insuficientes (${preset.directCost} ◈)`
             : spotDef
-              ? `${spotDef.name} (${spotDef.shortLabel}) — toque em Erguer`
+              ? `${spotDef.name} (${TD.getTerrainSpotBonusLabel ? TD.getTerrainSpotBonusLabel(resolved.spot.type, engine.placingTowerId) : spotDef.shortLabel}) — toque em Erguer`
               : 'Posição livre — toque em Confirmar';
         okBtn.textContent = 'Erguer';
       }
@@ -1433,9 +1433,20 @@
       if (terrainBadgeEl) {
         const sDef = t.terrainSpot && TD.getTerrainSpotDef ? TD.getTerrainSpotDef(t.terrainSpot) : null;
         if (sDef) {
+          const bonusLbl = TD.getTerrainSpotBonusLabel
+            ? TD.getTerrainSpotBonusLabel(t.terrainSpot, t.type)
+            : sDef.shortLabel;
           terrainBadgeEl.classList.remove('hidden');
-          terrainBadgeEl.style.borderColor = sDef.color;
-          terrainBadgeEl.innerHTML = `${ico(sDef.icon || 'sigil', 'ico-xs')} <span><strong>${sDef.name}:</strong> ${sDef.shortLabel}</span>`;
+          terrainBadgeEl.style.setProperty('--spot-color', sDef.color);
+          terrainBadgeEl.style.setProperty('--spot-accent', sDef.accent || sDef.color);
+          terrainBadgeEl.style.setProperty('--spot-glow', sDef.glow || 'rgba(191, 160, 90, 0.2)');
+          terrainBadgeEl.innerHTML = `
+            <span class="insp-terrain-ico">${ico(sDef.icon || 'sigil', 'ico-xs')}</span>
+            <span class="insp-terrain-copy">
+              <strong>${sDef.name}</strong>
+              <small>${bonusLbl}</small>
+            </span>
+          `;
         } else {
           terrainBadgeEl.classList.add('hidden');
         }
