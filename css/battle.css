@@ -158,6 +158,7 @@
 }
 
 .arena-column {
+  position: relative;
   min-width: 0;
   min-height: 0;
   display: flex;
@@ -794,8 +795,11 @@
 .ei-buff { border-color: rgba(191, 160, 90, 0.55); color: var(--gold-bright); background: rgba(113, 89, 36, 0.28); }
 .ei-immune { border-color: rgba(148, 163, 184, 0.45); color: #cbd5e1; }
 
-/* Barra de Abas Móvel (Oculta no Desktop) */
-.mobile-dock-bar {
+/* Controles Exclusivos Mobile (Ocultos no Desktop) */
+.mobile-dock-bar,
+.mobile-status-strip,
+.mobile-dock-toggle-btn,
+.btn-camera-mode {
   display: none;
 }
 
@@ -932,8 +936,8 @@
 
 .wave-preview-popover {
   position: absolute;
-  left: 0;
-  bottom: calc(100% + 10px);
+  left: 10px;
+  bottom: 108px;
   z-index: 60;
   width: min(360px, calc(100vw - 24px));
   max-height: 310px;

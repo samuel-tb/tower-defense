@@ -90,6 +90,47 @@
       }
     };
 
+    function isMobileBattleMode() {
+      return window.innerWidth <= 960 || window.innerHeight <= 540;
+    }
+
+    function isMobileLandscapeMode() {
+      return window.innerHeight <= 540 && window.innerWidth <= 960;
+    }
+
+    function syncCameraButtonUI() {
+      const btn = $('btn-camera-mode');
+      if (!btn || !engine || !engine.renderer) return;
+      const mode = engine.renderer.getCameraMode();
+      const isFit = mode === 'fit';
+      btn.innerHTML = isFit ? ico('expand') : ico('compress');
+      btn.classList.toggle('active-toggle', !isFit);
+      btn.title = isFit
+        ? 'Ampliar Arena (Modo Cheio com arraste/zoom)'
+        : 'Ver Mapa Inteiro (Visão Geral)';
+    }
+
+    function syncCameraHudInsets() {
+      if (!engine || !engine.renderer) return;
+      if (!isMobileBattleMode()) {
+        engine.renderer.setCameraHudInsets(0, 0);
+        syncCameraButtonUI();
+        return;
+      }
+      const hudEl = document.querySelector('#screen-game .battle-hud');
+      const stripEl = $('mobile-status-strip');
+      const hudH = hudEl ? hudEl.getBoundingClientRect().height : 44;
+      const stripH = stripEl ? stripEl.getBoundingClientRect().height : 18;
+      const topInset = Math.round(hudH + stripH + 2);
+
+      let bottomInset = 18;
+      if (!mobileDockCollapsed) {
+        bottomInset = isMobileLandscapeMode() ? 70 : 130;
+      }
+      engine.renderer.setCameraHudInsets(topInset, bottomInset);
+      syncCameraButtonUI();
+    }
+
     function setMobileTab(tab, expand = true) {
       if (!MOBILE_TABS.includes(tab)) return;
       activeMobileTab = tab;
@@ -105,13 +146,7 @@
         b.classList.toggle('active', isAct);
         b.setAttribute('aria-selected', isAct ? 'true' : 'false');
       });
-    }
-
-    function cycleMobileTab(dir) {
-      const idx = MOBILE_TABS.indexOf(activeMobileTab);
-      const next = (idx + dir + MOBILE_TABS.length) % MOBILE_TABS.length;
-      TD.audio.play('click');
-      setMobileTab(MOBILE_TABS[next], true);
+      syncCameraHudInsets();
     }
 
     function toggleMobileDockCollapse() {
@@ -119,6 +154,7 @@
       screens.game.classList.toggle('mobile-dock-collapsed', mobileDockCollapsed);
       const toggleBtn = $('btn-mobile-dock-toggle');
       if (toggleBtn) toggleBtn.innerHTML = mobileDockCollapsed ? ico('chevUp') : ico('chevDown');
+      syncCameraHudInsets();
       TD.audio.play('click');
     }
 
@@ -541,6 +577,11 @@
       if ($('wave-preview-popover')) $('wave-preview-popover').classList.add('hidden');
       setMobileTab('arsenal', true);
       engine.loadStage(stageId, endlessMode);
+      requestAnimationFrame(() => {
+        syncCameraHudInsets();
+        engine.renderer.resetCamera();
+        syncCameraButtonUI();
+      });
       $('hud-stage-num').textContent = engine.stage.isBossRush ? 'BOSS RUSH' : `REINO ${engine.stage.roman}`;
       $('hud-stage-name').textContent = engine.stage.name;
       if (TD.music) {
@@ -633,17 +674,15 @@
       const inspTabLbl = $('mobile-inspector-tab-label');
       const inspDot = $('mobile-inspector-dot');
       if (inspTabLbl) {
-        inspTabLbl.textContent = curTowerId ? 'Aprimorar' : curPlaceId ? 'Forja' : 'Inspetor';
+        inspTabLbl.textContent = curTowerId ? 'UPG.' : curPlaceId ? 'FORJA' : 'INSP.';
       }
       if (inspDot) {
-        inspDot.classList.toggle('hidden', !curTowerId && !curPlaceId);
+        const hasForge = curPlaceId && (allMax || (TD.storage && TD.storage.getTowerBlueprintCount(curPlaceId) > 0));
+        inspDot.classList.toggle('hidden', !curTowerId && !hasForge);
       }
-      if (window.innerWidth <= 960) {
+      if (isMobileBattleMode()) {
         if (curTowerId && curTowerId !== lastSelectedTowerId) {
           setMobileTab('inspector', true);
-        } else if (curPlaceId && curPlaceId !== lastPlacingTowerId) {
-          const forgedCount = allMax ? 5 : (TD.storage ? TD.storage.getTowerBlueprintCount(curPlaceId) : 0);
-          if (forgedCount > 0) setMobileTab('inspector', true);
         } else if (!curTowerId && !curPlaceId && (lastSelectedTowerId || lastPlacingTowerId) && activeMobileTab === 'inspector') {
           setMobileTab('arsenal', true);
         }
@@ -774,6 +813,40 @@
       $('hud-runes').textContent = engine.isInfiniteRunes() ? '∞' : engine.runes;
       $('hud-lives').textContent = `${engine.lives} / ${engine.maxLives}`;
       $('hud-kills').textContent = engine.kills;
+
+      // Faixa de progresso compacta Mobile (Brasas + Onda)
+      const mobLivesFill = $('mob-lives-fill');
+      if (mobLivesFill) {
+        const livesPct = Math.max(0, Math.min(100, (engine.lives / Math.max(1, engine.maxLives)) * 100));
+        mobLivesFill.style.width = `${livesPct}%`;
+      }
+      const mobWaveText = $('mob-wave-text');
+      if (mobWaveText) {
+        const tot = engine.endlessMode ? '∞' : engine.stage.waves.length;
+        mobWaveText.textContent = `ONDA ${engine.waveIndex} / ${tot}`;
+      }
+      const mobWaveFill = $('mob-wave-fill');
+      const mobWaveCount = $('mob-wave-count');
+      if (mobWaveFill && mobWaveCount) {
+        if (engine.waveActive) {
+          const rem = engine.enemies.length + (engine.spawnQueue ? engine.spawnQueue.length : 0);
+          const totE = Math.max(rem, engine.waveTotalEnemies || 1);
+          const cleared = Math.max(0, totE - rem);
+          const pct = Math.max(4, Math.min(100, (cleared / totE) * 100));
+          mobWaveFill.style.width = `${pct}%`;
+          mobWaveCount.textContent = `${cleared}/${totE}`;
+        } else if (engine.waveIndex === 0) {
+          mobWaveFill.style.width = '0%';
+          mobWaveCount.textContent = 'Pronta';
+        } else if (!engine.endlessMode && engine.waveIndex >= engine.stage.waves.length) {
+          mobWaveFill.style.width = '100%';
+          mobWaveCount.textContent = 'Limpa';
+        } else {
+          const secs = Math.ceil(engine.intermissionTimer || 0);
+          mobWaveFill.style.width = '100%';
+          mobWaveCount.textContent = secs > 0 ? `${secs}s` : 'Pronta';
+        }
+      }
 
       const waveBtn = $('btn-next-wave');
       const waveLabel = $('btn-next-wave-label');
@@ -1880,63 +1953,176 @@
       }
     }
 
-    /* ==================== EVENTOS DO CANVAS ==================== */
-    function getCanvasCoords(evt) {
+    /* ==================== EVENTOS DO CANVAS (MOUSE + PAN/PINCH-ZOOM MOBILE) ==================== */
+    const activeTouchPointers = new Map();
+    let touchGesture = {
+      startX: 0,
+      startY: 0,
+      lastX: 0,
+      lastY: 0,
+      moved: false,
+      isPanning: false,
+      wasPinching: false,
+      pinchDist: 0,
+      pinchMidX: 0,
+      pinchMidY: 0
+    };
+
+    function getCanvasLocalCoords(evt) {
       const rect = canvas.getBoundingClientRect();
-      if (!rect.width || !rect.height) return { x: -1, y: -1 };
-      const canvasRatio = canvas.width / canvas.height;
-      const rectRatio = rect.width / rect.height;
-      let drawW = rect.width;
-      let drawH = rect.height;
-      let offsetX = 0;
-      let offsetY = 0;
-
-      if (rectRatio > canvasRatio) {
-        drawW = rect.height * canvasRatio;
-        offsetX = (rect.width - drawW) * 0.5;
-      } else if (rectRatio < canvasRatio) {
-        drawH = rect.width / canvasRatio;
-        offsetY = (rect.height - drawH) * 0.5;
-      }
-
+      if (!rect.width || !rect.height) return { lx: -1, ly: -1, rect };
       const clientX = evt.touches && evt.touches[0] ? evt.touches[0].clientX : evt.clientX;
       const clientY = evt.touches && evt.touches[0] ? evt.touches[0].clientY : evt.clientY;
-
       return {
-        x: ((clientX - rect.left - offsetX) / drawW) * canvas.width,
-        y: ((clientY - rect.top - offsetY) / drawH) * canvas.height
+        lx: clientX - rect.left,
+        ly: clientY - rect.top,
+        rect
+      };
+    }
+
+    function getCanvasCoords(evt) {
+      const { lx, ly, rect } = getCanvasLocalCoords(evt);
+      if (!rect.width || !rect.height) return { x: -1, y: -1 };
+      return engine.renderer.screenToWorld(lx, ly);
+    }
+
+    function clampWorldPt(pt) {
+      return {
+        x: Math.max(0, Math.min(engine.renderer.width, pt.x)),
+        y: Math.max(0, Math.min(engine.renderer.height, pt.y))
+      };
+    }
+
+    function isInsideWorld(pt) {
+      return pt.x >= 0 && pt.x <= engine.renderer.width && pt.y >= 0 && pt.y <= engine.renderer.height;
+    }
+
+    function getTwoTouchMetrics() {
+      const pts = Array.from(activeTouchPointers.values());
+      if (pts.length < 2) return null;
+      const a = pts[0];
+      const b = pts[1];
+      return {
+        dist: Math.max(10, Math.hypot(b.x - a.x, b.y - a.y)),
+        midX: (a.x + b.x) * 0.5,
+        midY: (a.y + b.y) * 0.5
       };
     }
 
     canvas.addEventListener('pointerdown', (e) => {
-      const pt = getCanvasCoords(e);
-      if (pt.x < 0 || pt.x > canvas.width || pt.y < 0 || pt.y > canvas.height) return;
-      engine.mouse.x = pt.x;
-      engine.mouse.y = pt.y;
-
       if (e.pointerType === 'touch') {
         lastTouchPointerTime = Date.now();
-        if (engine.isInInteractivePlacementMode()) {
-          touchDraggingPreview = true;
-          engine.setTouchPreview(pt.x, pt.y);
+        activeTouchPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (canvas.setPointerCapture) {
+          try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+        }
+
+        if (activeTouchPointers.size === 2) {
+          const m = getTwoTouchMetrics();
+          touchGesture.wasPinching = true;
+          touchGesture.isPanning = false;
+          touchDraggingPreview = false;
+          touchGesture.pinchDist = m.dist;
+          touchGesture.pinchMidX = m.midX;
+          touchGesture.pinchMidY = m.midY;
           e.preventDefault();
           return;
         }
-      }
-    });
 
-    canvas.addEventListener('pointermove', (e) => {
-      const pt = getCanvasCoords(e);
-      engine.mouse.x = pt.x;
-      engine.mouse.y = pt.y;
-      engine.mouse.inside = pt.x >= 0 && pt.x <= canvas.width && pt.y >= 0 && pt.y <= canvas.height;
+        if (activeTouchPointers.size === 1) {
+          const pt = getCanvasCoords(e);
+          const worldPt = clampWorldPt(pt);
+          engine.mouse.x = worldPt.x;
+          engine.mouse.y = worldPt.y;
+          touchGesture.startX = e.clientX;
+          touchGesture.startY = e.clientY;
+          touchGesture.lastX = e.clientX;
+          touchGesture.lastY = e.clientY;
+          touchGesture.moved = false;
+          touchGesture.isPanning = false;
+          touchGesture.wasPinching = false;
 
-      if (e.pointerType === 'touch' && touchDraggingPreview && engine.isInInteractivePlacementMode()) {
-        if (engine.mouse.inside) {
-          engine.setTouchPreview(pt.x, pt.y);
+          if (engine.isInInteractivePlacementMode() && isInsideWorld(pt)) {
+            // Se já houver prévia e o toque for longe dela enquanto o mapa pode ser arrastado, permite arrastar o mapa
+            const tp = engine.touchPreview;
+            const farFromPreview =
+              tp &&
+              engine.renderer.canPanCamera() &&
+              Math.hypot(pt.x - tp.x, pt.y - tp.y) * engine.renderer.camera.scale > 76;
+            if (!farFromPreview) {
+              touchDraggingPreview = true;
+              engine.setTouchPreview(worldPt.x, worldPt.y);
+            } else {
+              touchDraggingPreview = false;
+            }
+          } else {
+            touchDraggingPreview = false;
+          }
+          e.preventDefault();
         }
         return;
       }
+
+      const pt = getCanvasCoords(e);
+      if (!isInsideWorld(pt)) return;
+      engine.mouse.x = pt.x;
+      engine.mouse.y = pt.y;
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      if (e.pointerType === 'touch') {
+        if (!activeTouchPointers.has(e.pointerId)) return;
+        activeTouchPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+        // Pinch-to-Zoom + Pan com 2 dedos
+        if (activeTouchPointers.size >= 2) {
+          const m = getTwoTouchMetrics();
+          if (m && touchGesture.pinchDist > 0) {
+            const rect = canvas.getBoundingClientRect();
+            const panDx = m.midX - touchGesture.pinchMidX;
+            const panDy = m.midY - touchGesture.pinchMidY;
+            engine.renderer.panByScreenDelta(panDx, panDy);
+            const factor = m.dist / touchGesture.pinchDist;
+            if (Math.abs(factor - 1) > 0.004) {
+              engine.renderer.zoomAtScreenPoint(factor, m.midX - rect.left, m.midY - rect.top);
+            }
+            touchGesture.pinchDist = m.dist;
+            touchGesture.pinchMidX = m.midX;
+            touchGesture.pinchMidY = m.midY;
+            touchGesture.wasPinching = true;
+            syncCameraButtonUI();
+          }
+          e.preventDefault();
+          return;
+        }
+
+        // Arrasto com 1 dedo (prévia de torre ou pan suave do mapa)
+        const dx = e.clientX - touchGesture.lastX;
+        const dy = e.clientY - touchGesture.lastY;
+        const totalMove = Math.hypot(e.clientX - touchGesture.startX, e.clientY - touchGesture.startY);
+        touchGesture.lastX = e.clientX;
+        touchGesture.lastY = e.clientY;
+
+        if (totalMove > 7) touchGesture.moved = true;
+
+        if (touchDraggingPreview && engine.isInInteractivePlacementMode()) {
+          const pt = clampWorldPt(getCanvasCoords(e));
+          engine.mouse.x = pt.x;
+          engine.mouse.y = pt.y;
+          engine.mouse.inside = true;
+          engine.setTouchPreview(pt.x, pt.y);
+        } else if (touchGesture.moved && engine.renderer.canPanCamera()) {
+          touchGesture.isPanning = true;
+          engine.renderer.panByScreenDelta(dx, dy);
+        }
+        e.preventDefault();
+        return;
+      }
+
+      const pt = getCanvasCoords(e);
+      engine.mouse.x = pt.x;
+      engine.mouse.y = pt.y;
+      engine.mouse.inside = isInsideWorld(pt);
 
       if (e.pointerType === 'mouse') {
         if (!engine.isInInteractivePlacementMode() && (engine.findTowerAt(pt.x, pt.y) || engine.findEnemyAt(pt.x, pt.y))) {
@@ -1947,35 +2133,85 @@
       }
     });
 
-    canvas.addEventListener('pointerup', (e) => {
-      if (e.pointerType === 'touch') {
-        lastTouchPointerTime = Date.now();
-        touchDraggingPreview = false;
+    function finishTouchPointer(e, isCancel) {
+      if (e.pointerType !== 'touch') return;
+      lastTouchPointerTime = Date.now();
+      const wasSingleCleanTap =
+        !isCancel &&
+        activeTouchPointers.size === 1 &&
+        !touchGesture.wasPinching &&
+        !touchGesture.isPanning &&
+        !touchGesture.moved;
+
+      activeTouchPointers.delete(e.pointerId);
+
+      if (activeTouchPointers.size === 1) {
+        const rem = Array.from(activeTouchPointers.values())[0];
+        touchGesture.lastX = rem.x;
+        touchGesture.lastY = rem.y;
+        touchGesture.startX = rem.x;
+        touchGesture.startY = rem.y;
       }
-    });
 
-    canvas.addEventListener('pointercancel', () => {
-      touchDraggingPreview = false;
-    });
+      if (activeTouchPointers.size === 0) {
+        if (wasSingleCleanTap) {
+          const pt = getCanvasCoords(e);
+          if (isInsideWorld(pt)) {
+            engine.mouse.x = pt.x;
+            engine.mouse.y = pt.y;
+            if (engine.isInInteractivePlacementMode()) {
+              engine.setTouchPreview(pt.x, pt.y);
+            } else {
+              engine.handleCanvasClick(pt.x, pt.y);
+            }
+          }
+        }
+        touchDraggingPreview = false;
+        touchGesture.isPanning = false;
+        touchGesture.wasPinching = false;
+      }
+    }
 
-    canvas.addEventListener('pointerleave', () => {
-      engine.mouse.inside = false;
-      touchDraggingPreview = false;
+    canvas.addEventListener('pointerup', (e) => finishTouchPointer(e, false));
+    canvas.addEventListener('pointercancel', (e) => finishTouchPointer(e, true));
+
+    canvas.addEventListener('pointerleave', (e) => {
+      if (e.pointerType !== 'touch') {
+        engine.mouse.inside = false;
+      }
     });
 
     canvas.addEventListener('click', (e) => {
+      // Toques já são tratados com precisão no ciclo pointerdown/move/up
+      if (Date.now() - lastTouchPointerTime < 650) return;
       const pt = getCanvasCoords(e);
-      if (pt.x < 0 || pt.x > canvas.width || pt.y < 0 || pt.y > canvas.height) return;
+      if (!isInsideWorld(pt)) return;
       engine.mouse.x = pt.x;
       engine.mouse.y = pt.y;
-      // Em telas touch, o modo de construção/mira/vigília usa a barra de Confirmação após o toque/arrasto
-      const isRecentTouch = (Date.now() - lastTouchPointerTime) < 600;
-      if (isRecentTouch && engine.isInInteractivePlacementMode()) {
-        engine.setTouchPreview(pt.x, pt.y);
-        return;
-      }
       engine.handleCanvasClick(pt.x, pt.y);
     });
+
+    let lastViewportOrientation = window.innerWidth > window.innerHeight ? 'landscape' : 'portrait';
+    let lastViewportMobile = isMobileBattleMode();
+    function handleViewportChange() {
+      if (!screens.game.classList.contains('active')) return;
+      const curOrient = window.innerWidth > window.innerHeight ? 'landscape' : 'portrait';
+      const curMobile = isMobileBattleMode();
+      syncCameraHudInsets();
+      if (curOrient !== lastViewportOrientation || curMobile !== lastViewportMobile) {
+        lastViewportOrientation = curOrient;
+        lastViewportMobile = curMobile;
+        if (curMobile && !isMobileLandscapeMode() && activeMobileTab === 'abilities') {
+          setMobileTab('arsenal', !mobileDockCollapsed);
+        }
+        engine.renderer.resetCamera();
+        syncCameraButtonUI();
+      } else {
+        engine.renderer.syncViewport(false);
+      }
+    }
+    window.addEventListener('resize', handleViewportChange);
+    window.addEventListener('orientationchange', () => setTimeout(handleViewportChange, 140));
 
     canvas.addEventListener('contextmenu', (e) => {
       e.preventDefault();
@@ -2051,11 +2287,23 @@
           toggleWavePop(e);
         }
       });
+      if ($('mob-wave-pill')) {
+        $('mob-wave-pill').addEventListener('click', (e) => {
+          e.stopPropagation();
+          toggleWavePop(e);
+        });
+      }
       document.addEventListener('click', (e) => {
         if (!wavePopoverOpen) return;
-        if (!$('wave-preview-box').contains(e.target)) {
+        const pop = $('wave-preview-popover');
+        const mobPill = $('mob-wave-pill');
+        if (
+          !$('wave-preview-box').contains(e.target) &&
+          !(pop && pop.contains(e.target)) &&
+          !(mobPill && mobPill.contains(e.target))
+        ) {
           wavePopoverOpen = false;
-          if ($('wave-preview-popover')) $('wave-preview-popover').classList.add('hidden');
+          if (pop) pop.classList.add('hidden');
         }
       });
     }
@@ -2211,14 +2459,26 @@
       });
     }
 
-    // Navegação por abas móveis (‹ Arsenal | Encant. | Inspetor › + recolher)
-    if ($('btn-mobile-tab-prev')) $('btn-mobile-tab-prev').addEventListener('click', () => cycleMobileTab(-1));
-    if ($('btn-mobile-tab-next')) $('btn-mobile-tab-next').addEventListener('click', () => cycleMobileTab(1));
+    if ($('btn-camera-mode')) {
+      $('btn-camera-mode').addEventListener('click', () => {
+        TD.audio.play('click');
+        engine.renderer.toggleCameraViewMode();
+        syncCameraButtonUI();
+      });
+    }
+
+    // Navegação do Dock Móvel (TORRES / ENCANT. / INSP. + recolher)
     if ($('btn-mobile-dock-toggle')) $('btn-mobile-dock-toggle').addEventListener('click', () => toggleMobileDockCollapse());
     document.querySelectorAll('.mobile-tab-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         TD.audio.play('click');
-        setMobileTab(btn.dataset.mobileTabBtn, true);
+        const targetTab = btn.dataset.mobileTabBtn;
+        // Tocar novamente em INSP. fecha a gaveta flutuante e volta ao Arsenal
+        if (targetTab === 'inspector' && activeMobileTab === 'inspector' && !mobileDockCollapsed) {
+          setMobileTab('arsenal', true);
+          return;
+        }
+        setMobileTab(targetTab, true);
       });
     });
 

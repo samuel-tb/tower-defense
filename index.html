@@ -215,6 +215,7 @@
         <div class="hud-right">
           <button id="btn-speed" class="btn btn-control" title="Velocidade (Tecla F)">1x</button>
           <button id="btn-pause" class="btn btn-control" title="Pausar / Retomar (Espaço)" aria-label="Pausar"></button>
+          <button id="btn-camera-mode" class="btn btn-control btn-camera-mode" title="Alternar visão cheia / mapa inteiro" aria-label="Alternar zoom do mapa"></button>
           <button id="btn-music" class="btn btn-control active-toggle" title="Música Tema (Tecla M)" aria-label="Música"></button>
           <button id="btn-mute" class="btn btn-control" title="Som Geral" aria-label="Som"></button>
           <button id="btn-game-lore" class="btn btn-control" title="Crônicas & Lore de Velkar" aria-label="Lore">
@@ -231,6 +232,21 @@
           </button>
         </div>
       </header>
+
+      <!-- Faixa Translúcida de Progresso Mobile (Onda + Brasas, estilo nativo; oculta no desktop) -->
+      <div id="mobile-status-strip" class="mobile-status-strip" aria-label="Progresso da onda">
+        <div class="mob-bar-group mob-bar-lives" title="Brasas da Fogueira">
+          <div class="mob-bar-track"><div id="mob-lives-fill" class="mob-bar-fill"></div></div>
+        </div>
+        <button id="mob-wave-pill" class="mob-wave-pill" title="Ver detalhes da próxima onda">
+          <span id="mob-wave-text">ONDA 0 / 5</span>
+          <span class="mob-wave-caret">▾</span>
+        </button>
+        <div class="mob-bar-group mob-bar-wave" title="Progresso da onda atual">
+          <div class="mob-bar-track"><div id="mob-wave-fill" class="mob-bar-fill"></div></div>
+          <span id="mob-wave-count" class="mob-wave-count">Pronta</span>
+        </div>
+      </div>
 
       <!-- Main Battle Workspace -->
       <div class="battle-main">
@@ -317,26 +333,31 @@
             </div>
           </div>
 
-          <!-- Barra de Abas Móvel (oculta no desktop; economiza tela em celulares/tablets) -->
+          <!-- Popover Detalhado da Próxima Onda (compartilhado entre Desktop e Mobile) -->
+          <div id="wave-preview-popover" class="wave-preview-popover hidden" role="dialog" aria-label="Detalhes da próxima onda"></div>
+
+          <!-- Barra de Abas Móvel (oculta no desktop; controle estilo dock nativo) -->
           <div id="mobile-dock-bar" class="mobile-dock-bar" aria-label="Painéis de batalha">
-            <button id="btn-mobile-tab-prev" class="mobile-tab-arrow" title="Aba anterior" aria-label="Aba anterior">
-              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>
-            </button>
             <div class="mobile-tab-pills" role="tablist">
-              <button class="mobile-tab-btn active" data-mobile-tab-btn="arsenal" role="tab" aria-selected="true">Arsenal</button>
-              <button class="mobile-tab-btn" data-mobile-tab-btn="abilities" role="tab" aria-selected="false">Encant.</button>
-              <button class="mobile-tab-btn" data-mobile-tab-btn="inspector" role="tab" aria-selected="false">
-                <span id="mobile-inspector-tab-label">Inspetor</span>
+              <button class="mobile-tab-btn active" data-mobile-tab-btn="arsenal" role="tab" aria-selected="true" title="Arsenal de Torres">
+                <svg class="ico ico-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 20h12M7.5 20l1-10h7l1 10M6.5 10V5.5h2.5v2h2v-2h2v2h2v-2h2.5V10z"/></svg>
+                <span>TORRES</span>
+              </button>
+              <button class="mobile-tab-btn mobile-tab-abilities" data-mobile-tab-btn="abilities" role="tab" aria-selected="false" title="Encantamentos">
+                <svg class="ico ico-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5l1.9 6.1L20 10.5l-6.1 1.9L12 18.5l-1.9-6.1L4 10.5l6.1-1.9L12 2.5z"/></svg>
+                <span>ENCANT.</span>
+              </button>
+              <button class="mobile-tab-btn" data-mobile-tab-btn="inspector" role="tab" aria-selected="false" title="Inspetor / Forja">
+                <svg class="ico ico-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h13l2 3h3l-2.5 2.5H15v3.5l2.5 2H6.5L9 17v-3.5H6L3 8z"/></svg>
+                <span id="mobile-inspector-tab-label">INSP.</span>
                 <span id="mobile-inspector-dot" class="mobile-tab-dot hidden"></span>
               </button>
             </div>
-            <button id="btn-mobile-tab-next" class="mobile-tab-arrow" title="Próxima aba" aria-label="Próxima aba">
-              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
-            </button>
-            <button id="btn-mobile-dock-toggle" class="mobile-tab-arrow mobile-dock-collapse" title="Recolher ou expandir painel" aria-label="Recolher painel">
-              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
-            </button>
           </div>
+
+          <button id="btn-mobile-dock-toggle" class="mobile-dock-toggle-btn" title="Recolher ou expandir controles" aria-label="Recolher controles">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+          </button>
 
           <!-- Barra Inferior: Onda + Habilidades Ativas -->
           <div class="bottom-bar">
@@ -357,7 +378,6 @@
                   <span class="wave-preview-hint">Detalhes ▾</span>
                 </div>
                 <div id="wave-preview-list" class="wave-preview-list"></div>
-                <div id="wave-preview-popover" class="wave-preview-popover hidden" role="dialog" aria-label="Detalhes da próxima onda"></div>
               </div>
             </div>
 

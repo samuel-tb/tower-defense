@@ -10,8 +10,8 @@
     constructor(canvas) {
       this.canvas = canvas;
       this.ctx = canvas.getContext('2d');
-      this.width = canvas.width;
-      this.height = canvas.height;
+      this.width = 960;
+      this.height = 580;
       this.bgCache = document.createElement('canvas');
       this.bgCache.width = this.width;
       this.bgCache.height = this.height;
@@ -21,7 +21,200 @@
       this.groundProps = [];
       this.tallProps = [];
       this.noisePattern = null;
+      this.camera = {
+        mode: 'cover', // 'cover' (full-bleed mobile), 'fit' (overview), 'custom' (pinched)
+        scale: 1,
+        fitScale: 1,
+        coverScale: 1,
+        minScale: 0.35,
+        maxScale: 2.8,
+        cx: this.width * 0.5,
+        cy: this.height * 0.5,
+        offsetX: 0,
+        offsetY: 0,
+        viewW: this.width,
+        viewH: this.height,
+        dpr: 1,
+        isMobile: false,
+        hudTop: 0,
+        hudBottom: 0
+      };
       this.buildNoisePattern();
+    }
+
+    isMobileViewport() {
+      return window.innerWidth <= 960 || window.innerHeight <= 540;
+    }
+
+    setCameraHudInsets(topPx, bottomPx) {
+      this.camera.hudTop = Math.max(0, topPx || 0);
+      this.camera.hudBottom = Math.max(0, bottomPx || 0);
+      this.clampCamera();
+    }
+
+    resetCamera(preferredMode = null) {
+      const mobile = this.isMobileViewport();
+      this.camera.isMobile = mobile;
+      this.camera.mode = preferredMode || (mobile ? 'cover' : 'fit');
+      this.camera.cx = this.width * 0.5;
+      this.camera.cy = this.height * 0.5;
+      this.syncViewport(true);
+    }
+
+    toggleCameraViewMode() {
+      if (!this.isMobileViewport()) return this.camera.mode;
+      const next = this.camera.mode === 'fit' ? 'cover' : 'fit';
+      this.camera.mode = next;
+      if (next === 'fit') {
+        this.camera.cx = this.width * 0.5;
+        this.camera.cy = this.height * 0.5;
+      }
+      this.syncViewport(true);
+      return this.camera.mode;
+    }
+
+    getCameraMode() {
+      return this.camera.mode;
+    }
+
+    canPanCamera() {
+      if (!this.camera.isMobile) return false;
+      const c = this.camera;
+      const mapW = this.width * c.scale;
+      const mapH = this.height * c.scale;
+      const clearH = Math.max(120, c.viewH - c.hudTop - c.hudBottom);
+      return mapW > c.viewW + 2 || mapH > clearH + 2;
+    }
+
+    clampCamera() {
+      const c = this.camera;
+      const mapW = this.width * c.scale;
+      const mapH = this.height * c.scale;
+      const top = c.isMobile ? c.hudTop : 0;
+      const bottom = c.isMobile ? c.hudBottom : 0;
+      const clearH = Math.max(100, c.viewH - top - bottom);
+
+      let ox = c.viewW * 0.5 - c.cx * c.scale;
+      let oy = (top + clearH * 0.5) - c.cy * c.scale;
+
+      if (mapW <= c.viewW) {
+        ox = (c.viewW - mapW) * 0.5;
+      } else {
+        const minOx = c.viewW - mapW;
+        const maxOx = 0;
+        ox = Math.max(minOx, Math.min(maxOx, ox));
+      }
+
+      if (mapH <= clearH) {
+        oy = top + (clearH - mapH) * 0.5;
+      } else {
+        const minOy = c.viewH - bottom - mapH;
+        const maxOy = top;
+        oy = Math.max(minOy, Math.min(maxOy, oy));
+      }
+
+      c.offsetX = ox;
+      c.offsetY = oy;
+      c.cx = (c.viewW * 0.5 - ox) / Math.max(0.001, c.scale);
+      c.cy = ((top + clearH * 0.5) - oy) / Math.max(0.001, c.scale);
+    }
+
+    syncViewport(forceScale = false) {
+      const c = this.camera;
+      const viewW = Math.max(1, this.canvas.clientWidth || this.width);
+      const viewH = Math.max(1, this.canvas.clientHeight || this.height);
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const mobile = this.isMobileViewport();
+      const targetBufW = Math.max(1, Math.round(viewW * dpr));
+      const targetBufH = Math.max(1, Math.round(viewH * dpr));
+
+      const sizeChanged =
+        this.canvas.width !== targetBufW ||
+        this.canvas.height !== targetBufH ||
+        Math.abs(c.viewW - viewW) > 1 ||
+        Math.abs(c.viewH - viewH) > 1 ||
+        c.isMobile !== mobile;
+
+      if (this.canvas.width !== targetBufW) this.canvas.width = targetBufW;
+      if (this.canvas.height !== targetBufH) this.canvas.height = targetBufH;
+
+      c.viewW = viewW;
+      c.viewH = viewH;
+      c.dpr = dpr;
+      c.isMobile = mobile;
+
+      const top = mobile ? c.hudTop : 0;
+      const bottom = mobile ? c.hudBottom : 0;
+      const clearH = Math.max(140, viewH - top - bottom);
+
+      c.fitScale = mobile
+        ? Math.min(viewW / this.width, clearH / this.height)
+        : Math.min(viewW / this.width, viewH / this.height);
+      c.coverScale = Math.max(viewW / this.width, viewH / this.height);
+      c.minScale = c.fitScale;
+      c.maxScale = Math.max(c.coverScale * 1.9, c.fitScale * 2.8);
+
+      if (!mobile) {
+        c.scale = c.fitScale;
+        c.cx = this.width * 0.5;
+        c.cy = this.height * 0.5;
+      } else if (forceScale || sizeChanged || c.mode === 'cover' || c.mode === 'fit') {
+        if (c.mode === 'fit') {
+          c.scale = c.fitScale;
+          c.cx = this.width * 0.5;
+          c.cy = this.height * 0.5;
+        } else if (c.mode === 'cover') {
+          c.scale = c.coverScale;
+          if (forceScale) {
+            c.cx = this.width * 0.5;
+            c.cy = this.height * 0.5;
+          }
+        } else {
+          c.scale = Math.max(c.minScale, Math.min(c.maxScale, c.scale || c.coverScale));
+        }
+      }
+
+      this.clampCamera();
+    }
+
+    panByScreenDelta(dx, dy) {
+      const c = this.camera;
+      if (!c.isMobile || !c.scale) return;
+      c.cx -= dx / c.scale;
+      c.cy -= dy / c.scale;
+      this.clampCamera();
+    }
+
+    zoomAtScreenPoint(factor, localX, localY) {
+      const c = this.camera;
+      if (!c.isMobile || !c.scale || !factor || !Number.isFinite(factor)) return;
+      const worldX = (localX - c.offsetX) / c.scale;
+      const worldY = (localY - c.offsetY) / c.scale;
+      const nextScale = Math.max(c.minScale, Math.min(c.maxScale, c.scale * factor));
+      c.scale = nextScale;
+      if (Math.abs(nextScale - c.minScale) < 0.015) {
+        c.mode = 'fit';
+      } else if (Math.abs(nextScale - c.coverScale) < 0.025) {
+        c.mode = 'cover';
+      } else {
+        c.mode = 'custom';
+      }
+      const nextOx = localX - worldX * nextScale;
+      const nextOy = localY - worldY * nextScale;
+      const top = c.hudTop;
+      const clearH = Math.max(100, c.viewH - top - c.hudBottom);
+      c.cx = (c.viewW * 0.5 - nextOx) / nextScale;
+      c.cy = ((top + clearH * 0.5) - nextOy) / nextScale;
+      this.clampCamera();
+    }
+
+    screenToWorld(localX, localY) {
+      const c = this.camera;
+      if (!c.scale) return { x: -1, y: -1 };
+      return {
+        x: (localX - c.offsetX) / c.scale,
+        y: (localY - c.offsetY) / c.scale
+      };
     }
 
     buildNoisePattern() {
@@ -462,14 +655,36 @@
         this.initStage(stage);
       }
 
+      this.syncViewport(false);
+      const cam = this.camera;
+
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.fillStyle = '#060504';
+      ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+
       ctx.save();
+      let sx = 0;
+      let sy = 0;
       if (engine.shakeTime > 0 && engine.shakeDuration > 0) {
         const ratio = Math.min(1, engine.shakeTime / engine.shakeDuration);
         const mag = engine.shakeIntensity * ratio;
-        const sx = (Math.random() * 2 - 1) * mag;
-        const sy = (Math.random() * 2 - 1) * mag;
-        ctx.translate(sx, sy);
+        sx = (Math.random() * 2 - 1) * mag;
+        sy = (Math.random() * 2 - 1) * mag;
       }
+
+      const dprScale = cam.scale * cam.dpr;
+      ctx.setTransform(
+        dprScale,
+        0,
+        0,
+        dprScale,
+        (cam.offsetX + sx * cam.scale) * cam.dpr,
+        (cam.offsetY + sy * cam.scale) * cam.dpr
+      );
+
+      ctx.beginPath();
+      ctx.rect(0, 0, this.width, this.height);
+      ctx.clip();
 
       // 1. Terreno estático 2.5D cacheado
       ctx.drawImage(this.bgCache, 0, 0);

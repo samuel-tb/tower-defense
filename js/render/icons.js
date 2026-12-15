@@ -96,7 +96,15 @@
     check:
       '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
     medal:
-      '<circle cx="12" cy="14" r="5.5"/><path d="M8.5 3.5l3.5 5 3.5-5M6.5 3.5h11"/><circle cx="12" cy="14" r="2.2"/>'
+      '<circle cx="12" cy="14" r="5.5"/><path d="M8.5 3.5l3.5 5 3.5-5M6.5 3.5h11"/><circle cx="12" cy="14" r="2.2"/>',
+    expand:
+      '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
+    compress:
+      '<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>',
+    tower:
+      '<path d="M6 20h12M7.5 20l1-10h7l1 10M6.5 10V5.5h2.5v2h2v-2h2v2h2v-2h2.5V10z"/>',
+    spark:
+      '<path d="M12 2.5l1.9 6.1L20 10.5l-6.1 1.9L12 18.5l-1.9-6.1L4 10.5l6.1-1.9L12 2.5z"/><path d="M18.5 16l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/>'
   };
 
   function icon(name, cls = '') {

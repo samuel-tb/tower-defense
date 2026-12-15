@@ -118,10 +118,13 @@
   }
 }
 
-/* Tablets, iPads e celulares (<= 960px): Arena maximizada + Dock com Abas & Setas */
-@media (max-width: 960px) {
+/* ==========================================================================
+   MOBILE & TABLET FULL-BLEED ARENA (iPhone 16e 390x844 / 844x390 & qualquer tela)
+   Arena 100% tela cheia com Pan/Pinch-Zoom + HUD translúcido estilo nativo
+   ========================================================================== */
+@media (max-width: 960px), (max-height: 540px) {
   #screen-stages {
-    padding: 14px 14px 20px;
+    padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
   }
 
   .stages-header {
@@ -139,236 +142,467 @@
     justify-content: flex-start;
   }
 
+  /* ---- TELA DE BATALHA FULL-BLEED ---- */
   #screen-game {
-    overflow-y: auto;
-    overflow-x: hidden;
-    -webkit-overflow-scrolling: touch;
+    --mob-hud-h: 40px;
+    --mob-strip-h: 20px;
+    --mob-dock-h: 72px;
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+    background: #060504;
+    user-select: none;
+    -webkit-user-select: none;
   }
 
-  .battle-hud {
-    position: sticky;
-    top: 0;
-    z-index: 20;
-    flex-wrap: wrap;
-    row-gap: 5px;
-    padding: 5px 8px;
-  }
-
-  .hud-left {
-    order: 1;
-    flex: 1 1 auto;
-    min-width: 0;
-  }
-
-  .hud-right {
-    order: 2;
-    flex-shrink: 0;
-    gap: 4px;
-  }
-
-  .hud-center {
-    order: 3;
-    flex: 1 0 100%;
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 5px;
-  }
-
-  .hud-metric {
-    justify-content: center;
-    padding: 3px 5px;
-  }
-
-  .stage-name {
-    max-width: none;
-  }
-
-  /* Desempacota colunas para ordenar: Arena (1) -> Onda compacta (2) -> Barra de Abas (3) -> Painel Ativo (4) */
-  .battle-main {
-    flex: 1 0 auto;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    padding: 6px 6px 12px;
-  }
-
+  .battle-main,
   .arena-column,
-  .bottom-bar,
   .battle-sidebar {
     display: contents;
   }
 
+  /* Arena ocupa 100% da viewport (edge-to-edge) */
   .canvas-wrapper {
-    order: 1;
-    flex: none;
+    position: fixed;
+    inset: 0;
+    z-index: 1;
     width: 100%;
-    aspect-ratio: 960 / 580;
-    max-height: 64dvh;
+    height: 100%;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    background: #060504;
   }
 
-  .wave-control-box {
-    order: 2;
-    padding: 6px 8px;
-    gap: 8px;
-    align-items: center;
+  #game-canvas {
+    width: 100%;
+    height: 100%;
+    object-fit: fill;
+    touch-action: none;
+  }
+
+  /* ---- TOP HUD TRANSLÚCIDO (LINHA ÚNICA) ---- */
+  .battle-hud {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 30;
+    min-height: var(--mob-hud-h);
+    padding: max(4px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-right)) 4px max(6px, env(safe-area-inset-left));
+    gap: 5px;
     flex-wrap: nowrap;
+    background: linear-gradient(180deg, rgba(10, 8, 6, 0.9) 0%, rgba(10, 8, 6, 0.7) 100%);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border-bottom: 1px solid rgba(191, 160, 90, 0.26);
+    box-shadow: 0 2px 14px rgba(0, 0, 0, 0.55);
   }
 
-  .wave-btn-group {
-    height: auto;
-  }
-
-  .wave-btn {
-    height: auto;
-    min-height: 38px;
-    min-width: 126px;
-    padding: 4px 9px;
-    gap: 1px;
-  }
-
-  .btn-auto-wave {
-    flex-direction: row;
-    min-width: 54px;
-    padding: 4px 8px;
-    gap: 4px;
-  }
-
-  .wave-preview-box {
-    height: auto;
+  .hud-left {
+    gap: 5px;
+    flex: 0 1 auto;
     min-width: 0;
   }
 
-  .wave-preview-title {
+  .hud-left .btn-sm {
+    height: 30px;
+    padding: 0 8px;
+    font-size: 0.66rem;
+    letter-spacing: 0.06em;
+    white-space: nowrap;
+    flex-shrink: 0;
+    background: rgba(18, 15, 12, 0.72);
+    border-color: rgba(191, 160, 90, 0.28);
+  }
+
+  .hud-left .stage-badge {
     display: none;
   }
 
-  .wave-preview-list {
-    max-height: 38px;
-    overflow-x: auto;
-    flex-wrap: nowrap;
+  .hud-center {
+    flex: 1 1 auto;
     gap: 4px;
-    padding-bottom: 1px;
+    min-width: 0;
+    justify-content: flex-start;
   }
 
-  .wave-chip {
-    flex-shrink: 0;
+  .hud-metric {
+    padding: 3px 7px;
+    gap: 4px;
+    height: 30px;
+    background: rgba(12, 10, 8, 0.72);
+    border: 1px solid rgba(191, 160, 90, 0.26);
+    border-radius: 3px;
+    box-shadow: none;
+    min-width: 0;
   }
 
-  /* Barra de Abas Móvel com setas ‹ e › + recolher */
-  .mobile-dock-bar {
-    order: 3;
+  .metric-icon .ico {
+    width: 13px;
+    height: 13px;
+  }
+
+  .metric-label {
+    display: none;
+  }
+
+  .metric-value {
+    font-size: 0.78rem;
+    white-space: nowrap;
+  }
+
+  /* Onda já aparece na faixa de progresso dedicada abaixo do HUD */
+  .metric-wave {
+    display: none;
+  }
+
+  .hud-right {
+    flex: 0 0 auto;
+    gap: 4px;
+  }
+
+  .btn-camera-mode {
+    display: inline-flex;
+  }
+
+  .hud-right .btn-control {
+    min-width: 30px;
+    height: 30px;
+    padding: 0 6px;
+    font-size: 0.72rem;
+    background: rgba(18, 15, 12, 0.78);
+    border-color: rgba(191, 160, 90, 0.3);
+  }
+
+  .hud-right .btn-control.active-toggle {
+    background: rgba(191, 160, 90, 0.28);
+    border-color: var(--gold);
+    color: var(--gold-bright);
+  }
+
+  /* ---- FAIXA FINA DE PROGRESSO (ESTILO NATIVO: BRASAS | ONDA X/Y | PROGRESSO) ---- */
+  .mobile-status-strip {
+    position: fixed;
+    top: calc(max(4px, env(safe-area-inset-top)) + 36px);
+    left: 0;
+    right: 0;
+    z-index: 28;
+    height: var(--mob-strip-h);
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 8px;
+    padding: 0 max(10px, env(safe-area-inset-right)) 0 max(10px, env(safe-area-inset-left));
+    background: linear-gradient(180deg, rgba(10, 8, 6, 0.68) 0%, rgba(10, 8, 6, 0.14) 100%);
+    pointer-events: none;
+  }
+
+  .mob-bar-group {
     display: flex;
     align-items: center;
-    gap: 4px;
-    padding: 4px;
-    background: var(--grain), linear-gradient(180deg, #171310 0%, #0e0c0a 100%);
-    border: 1px solid rgba(191, 160, 90, 0.34);
-    border-radius: 2px;
-    box-shadow: inset 0 1px 0 rgba(235, 215, 168, 0.08);
+    gap: 6px;
+    min-width: 0;
   }
 
-  .mobile-tab-arrow {
+  .mob-bar-track {
+    flex: 1;
+    height: 4px;
+    border-radius: 99px;
+    background: rgba(255, 255, 255, 0.14);
+    overflow: hidden;
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.75);
+  }
+
+  .mob-bar-fill {
+    height: 100%;
+    width: 100%;
+    border-radius: 99px;
+    transition: width 0.2s ease;
+  }
+
+  .mob-bar-lives .mob-bar-fill {
+    background: linear-gradient(90deg, #b91c1c, #e48f60);
+    box-shadow: 0 0 6px rgba(228, 143, 96, 0.55);
+  }
+
+  .mob-bar-wave .mob-bar-fill {
+    width: 0%;
+    background: linear-gradient(90deg, #38bdf8, #e6c278);
+    box-shadow: 0 0 6px rgba(56, 189, 248, 0.5);
+  }
+
+  .mob-wave-count {
+    font-family: var(--font-body);
+    font-size: 0.62rem;
+    font-weight: 700;
+    color: #93c5fd;
+    font-variant-numeric: tabular-nums;
+    text-shadow: 0 1px 3px #000;
+    white-space: nowrap;
+  }
+
+  .mob-wave-pill {
+    pointer-events: auto;
     display: inline-flex;
     align-items: center;
-    justify-content: center;
-    width: 34px;
-    height: 32px;
-    flex-shrink: 0;
-    background: #1c1713;
-    border: 1px solid var(--border);
-    border-radius: 2px;
+    gap: 4px;
+    padding: 1px 8px;
+    background: rgba(12, 10, 8, 0.68);
+    border: 1px solid rgba(191, 160, 90, 0.34);
+    border-radius: 99px;
+    font-family: var(--font-display);
+    font-size: 0.62rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
     color: var(--gold-bright);
+    text-shadow: 0 1px 3px #000;
     cursor: pointer;
-    transition: background 0.14s, border-color 0.14s;
+    white-space: nowrap;
   }
 
-  .mobile-tab-arrow:hover,
-  .mobile-tab-arrow:active {
-    background: rgba(191, 160, 90, 0.2);
-    border-color: var(--gold);
+  .mob-wave-pill:active {
+    background: rgba(191, 160, 90, 0.28);
   }
 
-  .mobile-dock-collapse {
-    width: 30px;
-    margin-left: 2px;
-    color: var(--text-muted);
+  .mob-wave-caret {
+    font-size: 0.6rem;
+    opacity: 0.85;
+  }
+
+  /* ---- FAIXA FLUTUANTE DE ENCANTAMENTOS + INVOCAR ONDA (ACIMA DO DOCK EM RETRATO) ---- */
+  .bottom-bar {
+    position: fixed;
+    left: max(6px, env(safe-area-inset-left));
+    right: max(6px, env(safe-area-inset-right));
+    bottom: calc(var(--mob-dock-h) + env(safe-area-inset-bottom) + 6px);
+    z-index: 23;
+    display: flex;
+    flex-direction: row-reverse;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 6px;
+    min-height: 0;
+    max-height: none;
+    pointer-events: none;
+  }
+
+  .abilities-bar {
+    pointer-events: auto;
+    display: flex;
+    align-items: center;
+    padding: 0;
+    gap: 0;
+    background: none;
+    border: none;
+    box-shadow: none;
+  }
+
+  .abilities-label {
+    display: none;
+  }
+
+  .abilities-list {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    height: auto;
+    grid-template-columns: none;
+  }
+
+  .ability-btn {
+    width: 46px;
+    height: 46px;
+    min-height: 46px;
+    padding: 4px 2px 3px;
+    gap: 2px;
+    justify-content: space-between;
+    align-items: center;
+    text-align: center;
+    background: rgba(14, 11, 9, 0.84);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    border: 1px solid rgba(191, 160, 90, 0.44);
+    border-radius: 4px;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.65);
+  }
+
+  .ability-btn.locked-ability.can-buy {
+    border-color: var(--gold-bright);
+    box-shadow: 0 0 10px rgba(191, 160, 90, 0.35);
+  }
+
+  .ability-btn .ability-top {
+    width: 100%;
+    justify-content: center;
+    position: relative;
+  }
+
+  .ability-btn .ability-icon .ico {
+    width: 18px;
+    height: 18px;
+  }
+
+  .ability-btn .ability-hotkey,
+  .ability-btn .ability-name {
+    display: none;
+  }
+
+  .ability-btn .ability-status {
+    font-size: 0.56rem;
+    line-height: 1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+  }
+
+  .wave-control-box {
+    pointer-events: auto;
+    padding: 0;
+    gap: 0;
+    background: none;
+    border: none;
+    box-shadow: none;
+    flex-shrink: 0;
+  }
+
+  .wave-preview-box {
+    display: none;
+  }
+
+  .wave-btn-group {
+    height: 46px;
+    display: flex;
+    align-items: stretch;
+    gap: 4px;
+  }
+
+  .wave-btn {
+    height: 46px;
+    min-height: 46px;
+    min-width: 92px;
+    max-width: 132px;
+    padding: 4px 9px;
+    border-radius: 4px;
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.7);
+  }
+
+  .wave-btn-title {
+    font-size: 0.66rem;
+    letter-spacing: 0.06em;
+  }
+
+  .wave-btn-sub {
+    font-size: 0.58rem;
+  }
+
+  .btn-auto-wave {
+    height: 46px;
+    min-width: 36px;
+    padding: 4px 5px;
+    border-radius: 4px;
+    background: rgba(14, 11, 9, 0.84);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.65);
+  }
+
+  .btn-auto-wave span {
+    font-size: 0.52rem;
+  }
+
+  /* ---- BOTTOM DOCK FIXO (TWR | INSP. | CARROSSEL DE TORRES | ▾) ---- */
+  .mobile-dock-bar {
+    position: fixed;
+    left: 0;
+    bottom: 0;
+    z-index: 26;
+    width: calc(96px + env(safe-area-inset-left));
+    height: calc(var(--mob-dock-h) + env(safe-area-inset-bottom));
+    padding: 4px 4px max(4px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left));
+    display: flex;
+    align-items: stretch;
+    background: rgba(10, 8, 6, 0.86);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border-top: 1px solid rgba(191, 160, 90, 0.36);
   }
 
   .mobile-tab-pills {
     flex: 1;
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    display: flex;
     gap: 4px;
     min-width: 0;
   }
 
   .mobile-tab-btn {
     position: relative;
-    display: inline-flex;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 4px;
-    height: 32px;
-    padding: 0 6px;
+    gap: 3px;
+    padding: 4px 2px;
+    background: rgba(22, 18, 14, 0.72);
+    border: 1px solid rgba(191, 160, 90, 0.22);
+    border-radius: 4px;
     font-family: var(--font-display);
-    font-size: 0.67rem;
-    font-weight: 600;
-    letter-spacing: 0.09em;
-    text-transform: uppercase;
-    background: rgba(8, 7, 6, 0.45);
-    border: 1px solid var(--border-subtle);
-    border-radius: 2px;
+    font-size: 0.54rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
     color: var(--text-muted);
     cursor: pointer;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    min-width: 0;
   }
 
   .mobile-tab-btn.active {
-    background: rgba(191, 160, 90, 0.22);
-    border-color: var(--gold);
+    background: rgba(191, 160, 90, 0.24);
+    border-color: var(--gold-bright);
     color: var(--gold-bright);
-    box-shadow: inset 0 0 10px rgba(191, 160, 90, 0.14);
+    box-shadow: inset 0 0 10px rgba(191, 160, 90, 0.2);
+  }
+
+  /* No modo retrato, os Encantamentos já flutuam logo acima do dock! */
+  .mobile-tab-abilities {
+    display: none;
   }
 
   .mobile-tab-dot {
+    position: absolute;
+    top: 4px;
+    right: 4px;
     width: 6px;
     height: 6px;
     border-radius: 50%;
     background: var(--gold-bright);
     box-shadow: 0 0 6px var(--gold);
-    flex-shrink: 0;
   }
 
-  /* Painel Ativo único (economiza >350px verticais no celular!) */
-  .arsenal-section,
-  .abilities-bar,
-  .inspector-section {
-    order: 4;
-    display: none;
-  }
-
-  #screen-game[data-mobile-tab="arsenal"]:not(.mobile-dock-collapsed) .arsenal-section {
+  /* Carrossel Horizontal de Torres no centro do Bottom Dock */
+  .arsenal-section {
+    position: fixed;
+    left: calc(96px + env(safe-area-inset-left));
+    right: calc(34px + env(safe-area-inset-right));
+    bottom: 0;
+    z-index: 25;
+    height: calc(var(--mob-dock-h) + env(safe-area-inset-bottom));
+    padding: 4px 4px max(4px, env(safe-area-inset-bottom)) 2px;
     display: flex;
-    flex-direction: column;
-    padding: 8px;
-  }
-
-  #screen-game[data-mobile-tab="abilities"]:not(.mobile-dock-collapsed) .abilities-bar {
-    display: flex;
-    flex-direction: column;
+    flex-direction: row;
     align-items: stretch;
-    gap: 7px;
-    padding: 8px;
-  }
-
-  #screen-game[data-mobile-tab="inspector"]:not(.mobile-dock-collapsed) .inspector-section {
-    display: flex;
-    flex-direction: column;
-    padding: 9px;
-    overflow-y: visible;
-    min-height: 0;
+    background: rgba(10, 8, 6, 0.86);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: none;
+    border-top: 1px solid rgba(191, 160, 90, 0.36);
+    border-radius: 0;
+    box-shadow: none;
+    overflow: hidden;
   }
 
   .arsenal-section .sidebar-header {
@@ -376,41 +610,149 @@
   }
 
   .tower-shop-grid {
-    grid-template-columns: repeat(6, 1fr);
+    flex: 1;
+    display: flex;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: stretch;
     gap: 5px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .tower-shop-grid::-webkit-scrollbar {
+    display: none;
   }
 
   .tower-card {
-    padding: 5px 5px;
+    flex: 0 0 70px;
+    padding: 3px 4px;
+    gap: 1px;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    background: rgba(20, 16, 13, 0.86);
+    border: 1px solid rgba(191, 160, 90, 0.28);
+    border-radius: 4px;
+  }
+
+  .tower-card.selected {
+    border-color: var(--gold-bright);
+    background: rgba(191, 160, 90, 0.24);
+    box-shadow: inset 0 0 12px rgba(191, 160, 90, 0.22);
+  }
+
+  .tower-card-top {
+    width: 100%;
+    justify-content: center;
+    position: relative;
+    flex-shrink: 0;
   }
 
   .tower-card-preview {
-    width: 34px;
-    height: 34px;
+    width: 28px;
+    height: 28px;
+  }
+
+  .tower-card-badges {
+    position: absolute;
+    top: -1px;
+    right: -1px;
+    flex-direction: column;
+    gap: 1px;
+  }
+
+  .tower-card-badges .badge-key {
+    display: none;
+  }
+
+  .tower-card-badges .badge-air {
+    padding: 1px;
+  }
+
+  .tower-card-name {
+    margin-top: 1px;
+    font-size: 0.58rem;
+    line-height: 1.1;
+    flex-shrink: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
   }
 
   .tower-card-role {
     display: none;
   }
 
-  .abilities-label {
+  .tower-card-cost-row {
+    margin-top: 0;
+    flex-shrink: 0;
+    width: 100%;
+    justify-content: center;
+    gap: 3px;
+  }
+
+  .tower-card-cost {
+    font-size: 0.62rem;
+    line-height: 1.1;
+  }
+
+  .tower-card-forge {
+    display: none;
+  }
+
+  /* Botão de Recolher Dock (Chevron ▾ no canto direito, igual ao estilo nativo) */
+  .mobile-dock-toggle-btn {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    z-index: 26;
+    width: calc(34px + env(safe-area-inset-right));
+    height: calc(var(--mob-dock-h) + env(safe-area-inset-bottom));
+    padding: 4px max(4px, env(safe-area-inset-right)) max(4px, env(safe-area-inset-bottom)) 2px;
     display: flex;
-    flex-direction: row;
-    align-items: baseline;
-    justify-content: space-between;
-    min-width: 0;
-    padding: 0 0 5px;
-    border-right: none;
-    border-bottom: 1px solid var(--border-subtle);
+    align-items: center;
+    justify-content: center;
+    background: rgba(10, 8, 6, 0.86);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: none;
+    border-top: 1px solid rgba(191, 160, 90, 0.36);
+    border-left: 1px solid rgba(191, 160, 90, 0.16);
+    color: var(--gold-bright);
+    cursor: pointer;
   }
 
-  .abilities-list {
-    height: auto;
-    grid-template-columns: repeat(4, 1fr);
+  .mobile-dock-toggle-btn .ico {
+    width: 18px;
+    height: 18px;
   }
 
-  .ability-btn {
-    min-height: 62px;
+  /* ---- GAVETA FLUTUANTE DO INSPETOR / FORJA (SOBRE O MAPA) ---- */
+  .inspector-section {
+    display: none;
+  }
+
+  #screen-game[data-mobile-tab="inspector"]:not(.mobile-dock-collapsed) .inspector-section {
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    left: max(8px, env(safe-area-inset-left));
+    right: max(8px, env(safe-area-inset-right));
+    bottom: calc(var(--mob-dock-h) + env(safe-area-inset-bottom) + 58px);
+    z-index: 27;
+    max-height: 44dvh;
+    overflow-y: auto;
+    padding: 9px 10px;
+    background: rgba(13, 11, 9, 0.92);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(191, 160, 90, 0.56);
+    border-radius: 5px;
+    box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.82);
   }
 
   .inspector-forge,
@@ -418,22 +760,116 @@
     height: auto;
   }
 
+  /* ---- DOCK RECOLHIDO (ARENA ~92% LIVRE!) ---- */
+  #screen-game.mobile-dock-collapsed .mobile-dock-bar,
+  #screen-game.mobile-dock-collapsed .arsenal-section,
+  #screen-game.mobile-dock-collapsed .bottom-bar,
+  #screen-game.mobile-dock-collapsed .inspector-section {
+    display: none !important;
+  }
+
+  #screen-game.mobile-dock-collapsed .mobile-dock-toggle-btn {
+    right: max(10px, env(safe-area-inset-right));
+    bottom: max(10px, env(safe-area-inset-bottom));
+    width: 44px;
+    height: 40px;
+    padding: 0;
+    border: 1px solid rgba(191, 160, 90, 0.56);
+    border-radius: 6px;
+    background: rgba(14, 11, 9, 0.86);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.78);
+  }
+
+  /* ---- OVERLAYS POSICIONADOS EM HARMONIA COM O HUD FLUTUANTE ---- */
+  .boss-bar-container {
+    top: calc(max(4px, env(safe-area-inset-top)) + 62px);
+    width: min(460px, calc(100% - 16px));
+    padding: 5px 10px;
+    z-index: 14;
+  }
+
+  .boss-bar-name {
+    font-size: 0.78rem;
+    letter-spacing: 0.1em;
+  }
+
+  .boss-bar-hp-text {
+    font-size: 0.66rem;
+  }
+
+  .boss-bar-trait {
+    font-size: 0.7rem;
+    margin-top: 3px;
+  }
+
+  .targeting-hint {
+    top: calc(max(4px, env(safe-area-inset-top)) + 64px);
+    bottom: auto;
+    width: min(420px, calc(100% - 16px));
+    justify-content: space-between;
+    padding: 5px 10px;
+    font-size: 0.7rem;
+    z-index: 34;
+  }
+
+  .touch-confirm-bar {
+    position: fixed;
+    left: 50%;
+    bottom: calc(var(--mob-dock-h) + env(safe-area-inset-bottom) + 58px);
+    transform: translateX(-50%);
+    width: min(420px, calc(100% - 16px));
+    padding: 7px 10px;
+    gap: 8px;
+    z-index: 36;
+  }
+
+  #screen-game.mobile-dock-collapsed .touch-confirm-bar {
+    bottom: calc(env(safe-area-inset-bottom) + 58px);
+  }
+
+  .tutorial-tip {
+    top: calc(max(4px, env(safe-area-inset-top)) + 64px);
+    bottom: auto;
+    left: max(8px, env(safe-area-inset-left));
+    max-width: min(320px, calc(100% - 16px));
+    padding: 7px 10px;
+    z-index: 15;
+  }
+
   .enemy-inspect-card {
-    left: 6px;
-    bottom: 6px;
-    width: min(236px, calc(100% - 12px));
+    top: calc(max(4px, env(safe-area-inset-top)) + 64px);
+    left: max(8px, env(safe-area-inset-left));
+    bottom: auto;
+    width: min(232px, calc(100% - 16px));
     padding: 7px 8px;
+    z-index: 16;
+  }
+
+  .wave-preview-popover {
+    position: fixed;
+    top: calc(max(4px, env(safe-area-inset-top)) + 62px);
+    left: 50%;
+    right: auto;
+    bottom: auto;
+    transform: translateX(-50%);
+    width: min(350px, calc(100vw - 16px));
+    max-height: min(320px, 52dvh);
+    z-index: 60;
   }
 }
 
-/* Celulares grandes e tablets pequenos (<= 680px) */
-@media (max-width: 680px) {
-  #screen-stages {
-    padding: 12px 12px 18px;
+/* Celulares estreitos em retrato (<= 640px): Top HUD ultra-limpo sem quebra de linha */
+@media (max-width: 640px) and (min-height: 541px) {
+  .metric-kills,
+  #btn-music,
+  #btn-mute,
+  #btn-game-lore,
+  #btn-game-codex {
+    display: none;
   }
 
-  .stages-header-left {
-    align-items: flex-start;
+  #screen-stages {
+    padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
   }
 
   .section-title {
@@ -449,82 +885,13 @@
     padding-right: 2px;
   }
 
-  .tower-shop-grid {
-    grid-template-columns: repeat(3, 1fr);
-    gap: 5px;
-  }
-
-  .tower-card {
-    padding: 5px 6px;
-  }
-
-  .tower-card-preview {
-    width: 32px;
-    height: 32px;
-  }
-
-  .tower-card-name {
-    font-size: 0.68rem;
-  }
-
-  .wave-control-box {
-    flex-wrap: wrap;
-    gap: 6px;
-  }
-
-  .wave-btn-group {
-    width: 100%;
-  }
-
-  .wave-btn {
-    flex: 1;
-    min-width: 0;
-    min-height: 40px;
-  }
-
-  .wave-preview-box {
-    width: 100%;
-  }
-
-  .abilities-list {
-    grid-template-columns: repeat(2, 1fr);
-  }
-
   .result-stats {
     grid-template-columns: repeat(2, 1fr);
   }
 
-  .boss-bar-container {
-    top: 6px;
-    width: 95%;
-    padding: 5px 10px;
-  }
-
-  .boss-bar-name {
-    font-size: 0.78rem;
-    letter-spacing: 0.1em;
-  }
-
-  .boss-bar-hp-text {
-    font-size: 0.66rem;
-  }
-
-  .boss-bar-trait {
-    font-size: 0.72rem;
-    margin-top: 3px;
-  }
-
-  .targeting-hint {
-    bottom: 6px;
-    width: 92%;
-    justify-content: space-between;
-    padding: 5px 10px;
-    font-size: 0.72rem;
-  }
-
   .pause-box {
     width: min(320px, 88%);
-    padding: 20px 20px;
+    padding: 20px;
   }
 
   .modal {
@@ -582,7 +949,7 @@
   }
 }
 
-/* Celulares estreitos (<= 480px) */
+/* Celulares estreitos (<= 480px) — Tela Inicial & ajustes finos */
 @media (max-width: 480px) {
   .title-stage {
     padding-left: 14px;
@@ -600,67 +967,39 @@
     padding: 8px 10px;
   }
 
-  .battle-hud {
-    padding: 6px 8px;
-  }
-
-  .hud-left .stage-num {
-    display: none;
-  }
-
-  .hud-left .btn-sm {
-    padding: 5px 8px;
-    font-size: 0.68rem;
-    white-space: nowrap;
-    flex-shrink: 0;
-  }
-
-  .hud-right {
-    flex: 1 0 100%;
-    justify-content: space-between;
-  }
-
-  .hud-right .btn-control {
-    flex: 1;
-  }
-
-  .stage-name {
-    font-size: 0.8rem;
-  }
-
-  .btn-control {
-    min-width: 28px;
-    height: 28px;
-    padding: 0 6px;
-    font-size: 0.72rem;
-  }
-
-  .hud-center {
-    gap: 4px;
-  }
-
   .hud-metric {
-    padding: 3px 5px;
-    gap: 4px;
-  }
-
-  .metric-icon .ico {
-    width: 13px;
-    height: 13px;
-  }
-
-  .metric-label {
-    font-size: 0.5rem;
-    letter-spacing: 0.1em;
+    padding: 2px 6px;
+    gap: 3px;
   }
 
   .metric-value {
-    font-size: 0.78rem;
+    font-size: 0.74rem;
   }
 
-  .battle-main {
-    padding: 6px 8px 16px;
-    gap: 8px;
+  .hud-right .btn-control {
+    min-width: 28px;
+    height: 28px;
+    padding: 0 5px;
+    font-size: 0.68rem;
+  }
+
+  .hud-left .btn-sm {
+    height: 28px;
+    padding: 0 7px;
+    font-size: 0.64rem;
+  }
+
+  .ability-btn {
+    width: 44px;
+    height: 44px;
+    min-height: 44px;
+  }
+
+  .wave-btn-group,
+  .wave-btn,
+  .btn-auto-wave {
+    height: 44px;
+    min-height: 44px;
   }
 
   .reset-save-summary {
@@ -674,8 +1013,19 @@
 
 /* Celulares muito estreitos (<= 360px) */
 @media (max-width: 360px) {
-  .tower-shop-grid {
-    grid-template-columns: repeat(2, 1fr);
+  .ability-btn {
+    width: 40px;
+    height: 42px;
+    min-height: 42px;
+  }
+
+  .wave-btn {
+    min-width: 78px;
+    padding: 3px 6px;
+  }
+
+  .tower-card {
+    flex: 0 0 62px;
   }
 
   .menu-entry {
@@ -688,7 +1038,10 @@
   }
 }
 
-/* Telas muito baixas / Mobile Landscape (ex: 844x390) */
+/* ==========================================================================
+   MOBILE LANDSCAPE (iPhone 16e de lado: 844x390 & qualquer celular em paisagem)
+   Arena 100% tela cheia + 1 barra inferior fina unificada + Inspetor lateral flutuante
+   ========================================================================== */
 @media (max-height: 540px) {
   .title-stage {
     padding: 12px 16px 8px;
@@ -736,120 +1089,274 @@
   .title-stats-row {
     padding: 6px 14px;
   }
-}
 
-@media (max-height: 500px) and (max-width: 960px) {
+  /* ---- BATALHA EM PAISAGEM FULL-BLEED ---- */
   #screen-game {
-    overflow: hidden;
+    --mob-hud-h: 34px;
+    --mob-strip-h: 18px;
+    --mob-dock-h: 64px;
   }
 
   .battle-hud {
-    position: static;
-    flex-wrap: nowrap;
-    padding: 4px 8px;
+    min-height: var(--mob-hud-h);
+    padding: 2px max(10px, env(safe-area-inset-right)) 2px max(10px, env(safe-area-inset-left));
     gap: 6px;
   }
 
-  .hud-left {
-    flex: 0 1 auto;
-  }
-
-  .hud-left .stage-badge {
-    display: none;
-  }
-
-  .hud-center {
-    order: 2;
-    flex: 1 1 auto;
-    gap: 4px;
-  }
-
-  .hud-right {
-    order: 3;
-    flex: 0 0 auto;
+  .hud-left .btn-sm,
+  .hud-metric,
+  .hud-right .btn-control {
+    height: 26px;
   }
 
   .hud-right .btn-control {
-    flex: 0 0 auto;
     min-width: 26px;
-    height: 26px;
     padding: 0 5px;
+    font-size: 0.68rem;
   }
 
-  .battle-main {
+  /* Em paisagem há largura de sobra: exibe música, som e grimório no HUD */
+  .metric-kills,
+  #btn-music,
+  #btn-mute,
+  #btn-game-codex {
+    display: inline-flex;
+  }
+
+  #btn-game-lore {
+    display: none;
+  }
+
+  .mobile-status-strip {
+    top: 34px;
+    height: var(--mob-strip-h);
+    padding: 0 max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left));
+  }
+
+  .mob-wave-pill {
+    font-size: 0.58rem;
+    padding: 0 7px;
+  }
+
+  /* Barra inferior única em paisagem: [TORRES|ENCANT.|INSP.] [Conteúdo ativo] [Invocar+Auto] [▾] */
+  .mobile-dock-bar {
+    width: calc(144px + env(safe-area-inset-left));
+    height: calc(var(--mob-dock-h) + env(safe-area-inset-bottom));
+    padding: 3px 4px max(3px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+  }
+
+  .mobile-tab-abilities {
+    display: flex;
+  }
+
+  .mobile-tab-btn {
+    font-size: 0.5rem;
+    gap: 2px;
+  }
+
+  .arsenal-section {
+    left: calc(144px + env(safe-area-inset-left));
+    right: calc(168px + env(safe-area-inset-right));
+    height: calc(var(--mob-dock-h) + env(safe-area-inset-bottom));
+    padding: 3px 4px max(3px, env(safe-area-inset-bottom)) 2px;
+  }
+
+  #screen-game[data-mobile-tab="abilities"] .arsenal-section {
+    display: none;
+  }
+
+  .tower-card {
+    flex: 1 0 64px;
+    max-width: 96px;
+    padding: 2px 4px;
+  }
+
+  .tower-card-preview {
+    width: 24px;
+    height: 24px;
+  }
+
+  .tower-card-name {
+    font-size: 0.56rem;
+  }
+
+  .tower-card-cost {
+    font-size: 0.58rem;
+  }
+
+  /* Desempacota .bottom-bar para encaixar Encantamentos no centro e Onda na direita da mesma barra */
+  .bottom-bar {
+    display: contents;
+  }
+
+  .abilities-bar {
+    display: none;
+  }
+
+  #screen-game[data-mobile-tab="abilities"]:not(.mobile-dock-collapsed) .abilities-bar {
+    display: flex;
+    position: fixed;
+    left: calc(144px + env(safe-area-inset-left));
+    right: calc(168px + env(safe-area-inset-right));
+    bottom: 0;
+    z-index: 25;
+    height: calc(var(--mob-dock-h) + env(safe-area-inset-bottom));
+    padding: 3px 4px max(3px, env(safe-area-inset-bottom)) 2px;
+    background: rgba(10, 8, 6, 0.86);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border-top: 1px solid rgba(191, 160, 90, 0.36);
+  }
+
+  #screen-game[data-mobile-tab="abilities"]:not(.mobile-dock-collapsed) .abilities-list {
+    width: 100%;
     display: grid;
-    grid-template-columns: minmax(0, 1.55fr) minmax(240px, 1fr);
-    grid-template-rows: auto auto minmax(0, 1fr);
-    gap: 5px 6px;
-    padding: 5px 6px 6px;
-    height: calc(100dvh - 42px);
-    overflow: hidden;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 5px;
+    height: 100%;
   }
 
-  .canvas-wrapper {
-    grid-column: 1;
-    grid-row: 1 / -1;
-    aspect-ratio: auto;
+  #screen-game[data-mobile-tab="abilities"]:not(.mobile-dock-collapsed) .ability-btn {
+    width: auto;
     height: 100%;
-    max-height: none;
+    min-height: 0;
+    padding: 3px 4px;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 1px;
+    text-align: center;
+  }
+
+  #screen-game[data-mobile-tab="abilities"]:not(.mobile-dock-collapsed) .ability-top {
+    width: auto;
+  }
+
+  #screen-game[data-mobile-tab="abilities"]:not(.mobile-dock-collapsed) .ability-icon .ico {
+    width: 15px;
+    height: 15px;
+  }
+
+  #screen-game[data-mobile-tab="abilities"]:not(.mobile-dock-collapsed) .ability-name {
+    display: block;
+    font-size: 0.54rem;
+    line-height: 1.05;
+    max-width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  #screen-game[data-mobile-tab="abilities"]:not(.mobile-dock-collapsed) .ability-status {
+    font-size: 0.58rem;
+    line-height: 1.05;
   }
 
   .wave-control-box {
-    grid-column: 2;
-    grid-row: 1;
-    padding: 4px 6px;
-    flex-wrap: nowrap;
+    position: fixed;
+    right: calc(34px + env(safe-area-inset-right));
+    bottom: 0;
+    z-index: 26;
+    width: 134px;
+    height: calc(var(--mob-dock-h) + env(safe-area-inset-bottom));
+    padding: 4px 4px max(4px, env(safe-area-inset-bottom)) 4px;
+    display: flex;
+    align-items: stretch;
+    background: rgba(10, 8, 6, 0.86);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border-top: 1px solid rgba(191, 160, 90, 0.36);
   }
 
-  .wave-preview-box {
-    display: none;
+  .wave-btn-group {
+    width: 100%;
+    height: 100%;
+    gap: 3px;
   }
 
-  .mobile-dock-bar {
-    grid-column: 2;
-    grid-row: 2;
-    padding: 3px;
-  }
-
-  .mobile-dock-collapse {
-    display: none;
-  }
-
-  .arsenal-section,
-  .abilities-bar,
-  .inspector-section {
-    grid-column: 2;
-    grid-row: 3;
-    overflow-y: auto;
+  .wave-btn {
+    flex: 1;
+    height: 100%;
     min-height: 0;
+    min-width: 0;
+    padding: 2px 5px;
   }
 
-  .tower-shop-grid {
-    grid-template-columns: repeat(2, 1fr);
+  .wave-btn-title {
+    font-size: 0.6rem;
   }
 
-  .abilities-list {
-    grid-template-columns: repeat(2, 1fr);
+  .wave-btn-sub {
+    font-size: 0.52rem;
   }
-}
 
-/* Popover de Onda, Tutorial e Confirmação por Toque no Mobile */
-@media (max-width: 960px) {
-  .wave-preview-popover {
+  .btn-auto-wave {
+    height: 100%;
+    min-height: 0;
+    min-width: 30px;
+    padding: 2px 4px;
+  }
+
+  .mobile-dock-toggle-btn {
+    height: calc(var(--mob-dock-h) + env(safe-area-inset-bottom));
+  }
+
+  /* Inspetor / Forja em paisagem abre como painel flutuante lateral direito (arena à esquerda 100% livre!) */
+  #screen-game[data-mobile-tab="inspector"]:not(.mobile-dock-collapsed) .inspector-section {
+    top: 54px;
     left: auto;
-    right: 0;
-    bottom: calc(100% + 8px);
+    right: max(8px, env(safe-area-inset-right));
+    bottom: calc(var(--mob-dock-h) + env(safe-area-inset-bottom) + 6px);
+    width: min(278px, 42vw);
+    max-height: none;
   }
 
-  .tutorial-tip {
-    left: 8px;
-    bottom: 8px;
-    padding: 7px 10px;
+  #screen-game[data-mobile-tab="inspector"]:not(.mobile-dock-collapsed) .touch-confirm-bar {
+    left: max(10px, env(safe-area-inset-left));
+    transform: none;
+    width: min(360px, calc(100vw - min(278px, 42vw) - 26px));
+  }
+
+  #screen-game.mobile-dock-collapsed .wave-control-box {
+    display: none !important;
+  }
+
+  /* Overlays ajustados para altura curta de paisagem */
+  .boss-bar-container {
+    top: 54px;
+    width: min(400px, 68%);
+    padding: 4px 10px;
+  }
+
+  .boss-bar-trait {
+    display: none;
+  }
+
+  .targeting-hint {
+    top: 54px;
+    width: min(380px, 74%);
   }
 
   .touch-confirm-bar {
-    bottom: 6px;
-    padding: 6px 8px;
-    gap: 6px;
+    bottom: calc(var(--mob-dock-h) + env(safe-area-inset-bottom) + 6px);
+    width: min(380px, 72%);
+    padding: 5px 9px;
+  }
+
+  .tutorial-tip {
+    top: 54px;
+    max-width: min(290px, 48vw);
+    padding: 6px 9px;
+  }
+
+  .enemy-inspect-card {
+    top: 54px;
+    width: 215px;
+    padding: 6px 7px;
+  }
+
+  .wave-preview-popover {
+    top: 54px;
+    max-height: calc(100dvh - 126px);
   }
 }

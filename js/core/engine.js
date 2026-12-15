@@ -150,6 +150,7 @@
       this.floatingTexts = [];
 
       this.spawnQueue = [];
+      this.waveTotalEnemies = 0;
       this.waveActive = false;
       this.intermissionTimer = 0;
       this.autoWave = !!(TD.storage && TD.storage.data && TD.storage.data.autoWave);
@@ -1126,6 +1127,7 @@
       }
 
       this.spawnQueue.sort((a, b) => a.time - b.time);
+      this.waveTotalEnemies = this.spawnQueue.length + this.enemies.length;
 
       // Converte tempos relativos em delays incrementais a partir de agora
       let prev = 0;
