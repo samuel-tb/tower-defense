@@ -66,6 +66,11 @@
         </p>
 
         <nav class="title-menu" aria-label="Menu principal">
+          <button id="btn-title-resume" class="menu-entry menu-entry-resume hidden">
+            <span class="menu-mark" aria-hidden="true"></span>
+            <span class="menu-label" id="btn-title-resume-label">Continuar Partida</span>
+            <span class="menu-mark" aria-hidden="true"></span>
+          </button>
           <button id="btn-play" class="menu-entry menu-entry-primary">
             <span class="menu-mark" aria-hidden="true"></span>
             <span class="menu-label">Iniciar Jornada</span>
@@ -120,7 +125,11 @@
             <svg class="ico ico-star filled" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="12,3 14.7,8.8 21,9.6 16.4,14 17.6,20.3 12,17.2 6.4,20.3 7.6,14 3,9.6 9.3,8.8"/></svg>
             <span id="stages-total-stars">0 / 33</span>
           </div>
-          <button id="btn-open-altar" class="btn btn-gold btn-sm" title="Equipar Relíquias com suas Estrelas e ativar Juramentos de Desafio">
+          <button id="btn-open-daily" class="btn btn-ember btn-sm" title="Provação Diária — desafio único gerado pela data de hoje">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="1.6"/><path d="M3.5 9.8h17M8 3v4M16 3v4M8.5 14h2.5M13 14h2.5M8.5 17.2h7"/></svg>
+            Provação Diária <span id="stages-daily-badge" class="altar-count-badge">Hoje</span>
+          </button>
+          <button id="btn-open-altar" class="btn btn-gold btn-sm" title="Equipar Relíquias e ativar Juramentos de Desafio">
             <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19.5h14M7 19.5l1.2-6h7.6l1.2 6M4 13.5h16M8.5 13.5c0-3 1.5-5.5 3.5-8 2 2.5 3.5 5 3.5 8"/></svg>
             Altar <span id="stages-altar-badge" class="altar-count-badge">0/2</span>
           </button>
@@ -148,6 +157,7 @@
         </div>
       </header>
 
+      <div id="stages-resume-banner" class="stages-resume-banner hidden"></div>
       <div id="stages-loadout-strip" class="stages-loadout-strip"></div>
 
       <div id="stages-grid" class="stages-grid"></div>
@@ -166,6 +176,7 @@
               <span id="hud-music-name" class="hud-music-pill" title="Tema musical desta fase">Lamento da Vila Cinzenta</span>
             </div>
             <span id="hud-endless-tag" class="endless-tag hidden">NG+</span>
+            <span id="hud-daily-tag" class="daily-hud-tag hidden" title="Provação Diária ativa"></span>
             <span id="hud-oaths-tag" class="oaths-hud-tag hidden" title="Juramentos de desafio ativos"></span>
           </div>
         </div>
@@ -456,6 +467,7 @@
               </div>
 
               <div id="insp-stats" class="insp-stats"></div>
+              <div id="insp-terrain-badge" class="insp-terrain-badge hidden"></div>
               <div id="insp-debuff-alert" class="insp-debuff-alert hidden"></div>
 
               <div id="insp-rally-row" class="insp-rally-row hidden">
@@ -500,7 +512,9 @@
         <p id="result-desc" class="result-desc"></p>
         <div id="result-stats" class="result-stats"></div>
         <div id="result-mvp" class="result-mvp hidden"></div>
+        <div id="result-damage-report" class="result-damage-report hidden"></div>
         <div class="result-actions">
+          <button id="btn-result-share-daily" class="btn btn-gold hidden">Copiar Resumo da Provação</button>
           <button id="btn-result-next" class="btn btn-gold">Próximo Reino →</button>
           <button id="btn-result-endless" class="btn btn-ember">Continuar no Modo Infinito (NG+)</button>
           <button id="btn-result-retry" class="btn btn-outline">Jogar Novamente</button>
@@ -611,7 +625,7 @@
                 <svg class="ico ico-accent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="1.5"/><path d="M7 10h2M11 10h2M15 10h2M7 14h10"/></svg>
                 Atalhos
               </h4>
-              <p><code>1–6</code> Torres • <code>Q W E R</code> Encantamentos • <code>U / I</code> Aprimorar (Ramo A/B) • <code>P</code> Ponto de Vigília (Santuário) • <code>T</code> Alvo • <code>Del</code> Vender • <code>Enter</code> Onda • <code>Espaço</code> Pausa • <code>F</code> Veloc. • <code>M</code> Música • <code>Esc</code> Cancelar.</p>
+              <p><code>1–6</code> Torres • <code>Q W E R</code> Encantamentos • <code>U / I</code> Aprimorar (Ramo A/B) • <code>P</code> Ponto de Vigília • <code>T</code> Alvo • <code>Del</code> Vender • <code>Enter</code> Onda • <code>Espaço</code> Pausa • <code>F</code> Veloc. • <code>M</code> Música • <code>Esc</code> Cancelar.</p>
             </div>
           </div>
         </div>
@@ -635,6 +649,23 @@
           <button id="btn-cancel-reset-save" class="btn btn-outline" data-close-modal="modal-reset-save">Cancelar</button>
           <button id="btn-confirm-reset-save" class="btn btn-danger-solid">Apagar Progresso</button>
         </div>
+      </div>
+    </div>
+
+    <!-- ==================== MODAL PROVAÇÃO DIÁRIA ==================== -->
+    <div id="modal-daily" class="modal hidden">
+      <div class="modal-backdrop" data-close-modal="modal-daily"></div>
+      <div class="modal-card daily-card">
+        <div class="modal-header">
+          <div>
+            <h2>Provação Diária</h2>
+            <p class="modal-sub" id="daily-modal-sub">Desafio único gerado pela data de hoje • Sem servidor</p>
+          </div>
+          <button class="btn-icon" data-close-modal="modal-daily" aria-label="Fechar">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+          </button>
+        </div>
+        <div id="daily-body" class="daily-body"></div>
       </div>
     </div>
 

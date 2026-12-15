@@ -1337,3 +1337,278 @@
   text-transform: uppercase;
   color: var(--gold-bright);
 }
+
+/* Modal Provação Diária */
+.daily-card {
+  width: min(640px, 95vw);
+}
+
+.daily-body {
+  padding: 16px 20px 22px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.daily-hero-banner {
+  position: relative;
+  border-radius: 2px;
+  overflow: hidden;
+  border: 1px solid rgba(251, 146, 60, 0.45);
+  background: #0c0907;
+  min-height: 118px;
+}
+
+.daily-stage-thumb {
+  width: 100%;
+  height: 126px;
+  object-fit: cover;
+  display: block;
+  opacity: 0.72;
+}
+
+.daily-banner-info {
+  position: absolute;
+  inset: 0;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  background: linear-gradient(180deg, rgba(10, 8, 7, 0.15) 0%, rgba(10, 8, 7, 0.88) 100%);
+}
+
+.daily-date-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  align-self: flex-start;
+  padding: 2px 8px;
+  margin-bottom: 5px;
+  border-radius: 2px;
+  background: rgba(196, 88, 36, 0.35);
+  border: 1px solid rgba(251, 146, 60, 0.6);
+  font-family: var(--font-display);
+  font-size: 0.66rem;
+  color: #fed7aa;
+}
+
+.daily-banner-info h3 {
+  font-family: var(--font-display);
+  font-size: 1.08rem;
+  color: #f6df9e;
+}
+
+.daily-banner-info p {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.daily-mod-card {
+  padding: 11px 14px;
+  border-radius: 2px;
+  background: linear-gradient(135deg, rgba(124, 45, 18, 0.25), rgba(16, 12, 10, 0.92));
+  border: 1px solid rgba(251, 146, 60, 0.42);
+}
+
+.daily-mod-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 5px;
+  flex-wrap: wrap;
+}
+
+.daily-mod-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-display);
+  font-size: 0.62rem;
+  letter-spacing: 0.12em;
+  color: #fb923c;
+}
+
+.daily-mod-head strong {
+  font-family: var(--font-display);
+  font-size: 0.88rem;
+  color: #fef08a;
+}
+
+.daily-mod-card p {
+  font-family: var(--font-prose);
+  font-size: 0.92rem;
+  color: var(--text-main);
+  line-height: 1.4;
+}
+
+.daily-section-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.daily-sub-col {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.daily-col-label {
+  font-family: var(--font-display);
+  font-size: 0.64rem;
+  letter-spacing: 0.12em;
+  color: var(--gold);
+}
+
+.daily-pills-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.daily-pill {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 9px;
+  border-radius: 2px;
+  background: rgba(154, 38, 46, 0.2);
+  border: 1px solid rgba(204, 72, 82, 0.45);
+  font-size: 0.74rem;
+}
+
+.daily-pill strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #f4bec2;
+}
+
+.daily-pill span {
+  color: var(--text-muted);
+  font-size: 0.7rem;
+}
+
+.daily-record-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 2px;
+  background: rgba(12, 11, 9, 0.75);
+  border: 1px solid var(--border);
+}
+
+.daily-record-box.won {
+  border-color: rgba(52, 211, 153, 0.55);
+  background: rgba(16, 68, 48, 0.24);
+}
+
+.daily-record-label {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 0.6rem;
+  letter-spacing: 0.12em;
+  color: var(--gold);
+  margin-bottom: 2px;
+}
+
+.daily-record-box strong {
+  font-size: 0.8rem;
+  color: var(--text-main);
+}
+
+.daily-footer-actions {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 4px;
+}
+
+/* Relatório Pós-Batalha por Tipo de Torre & Reações Elementais */
+.result-damage-report {
+  margin-top: 10px;
+  padding: 10px 12px;
+  background: rgba(9, 8, 7, 0.65);
+  border: 1px solid var(--border-subtle);
+  border-radius: 2px;
+  text-align: left;
+}
+
+.dmg-rep-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+
+.dmg-rep-grid.two-col {
+  grid-template-columns: 1.25fr 1fr;
+}
+
+.dmg-rep-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.dmg-rep-row {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.dmg-rep-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.72rem;
+  color: var(--text-main);
+}
+
+.dmg-rep-head span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dmg-rep-head strong {
+  font-variant-numeric: tabular-nums;
+  color: var(--gold-bright);
+  white-space: nowrap;
+}
+
+.dmg-rep-head em {
+  font-style: normal;
+  color: var(--text-muted);
+  font-weight: 400;
+  font-size: 0.66rem;
+}
+
+.dmg-rep-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 1px;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.dmg-rep-track {
+  height: 5px;
+  border-radius: 1px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.dmg-rep-fill {
+  height: 100%;
+  border-radius: 1px;
+}

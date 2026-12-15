@@ -11,7 +11,7 @@
   position: absolute;
   inset: -3%;
   background:
-    url("../assets/backgrounds/stage_10.png") center center / cover no-repeat,
+    url("../assets/backgrounds/stage_10.webp") center center / cover no-repeat,
     radial-gradient(circle at 50% 45%, #24190e 0%, #090706 72%);
   filter: brightness(0.42) saturate(0.82) contrast(1.1);
   animation: titleSlowDrift 34s ease-in-out infinite alternate;
@@ -270,4 +270,14 @@
   text-transform: uppercase;
   color: var(--gold-bright);
   text-shadow: 0 1px 6px rgba(0, 0, 0, 0.85);
+}
+
+.menu-entry-resume {
+  background: linear-gradient(90deg, rgba(196, 88, 36, 0.04) 0%, rgba(212, 175, 90, 0.24) 50%, rgba(196, 88, 36, 0.04) 100%);
+  border-top: 1px solid rgba(235, 212, 155, 0.45);
+  border-bottom: 1px solid rgba(235, 212, 155, 0.45);
+}
+.menu-entry-resume .menu-label {
+  color: #f6df9e;
+  font-size: 0.88rem;
 }

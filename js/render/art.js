@@ -61,49 +61,60 @@
   const PROP_SPRITE_CACHE = {};
   const BG_SPRITE_CACHE = {};
   const BG_LISTENERS = {};
+  const TOWER_SPRITE_SET = new Set(TOWER_SPRITE_KEYS);
+  const PROP_SPRITE_SET = new Set(PROP_SPRITE_KEYS);
+  const STAGE_BG_SET = new Set(STAGE_BG_IDS);
 
-  function preloadEnvironmentAndTowers() {
-    if (typeof Image === 'undefined') return;
-
-    for (const key of TOWER_SPRITE_KEYS) {
-      const entry = { img: new Image(), loaded: false, failed: false };
-      TOWER_SPRITE_CACHE[key] = entry;
-      entry.img.onload = () => {
-        entry.loaded = true;
-        const cbs = TOWER_LISTENERS[key];
-        if (cbs && cbs.length) {
-          delete TOWER_LISTENERS[key];
-          for (const fn of cbs) { try { fn(); } catch (_) {} }
-        }
-      };
-      entry.img.onerror = () => { entry.failed = true; };
-      entry.img.src = `assets/sprites/towers/${key}.png`;
-    }
-
-    for (const key of PROP_SPRITE_KEYS) {
-      const entry = { img: new Image(), loaded: false, failed: false };
-      PROP_SPRITE_CACHE[key] = entry;
-      entry.img.onload = () => { entry.loaded = true; };
-      entry.img.onerror = () => { entry.failed = true; };
-      entry.img.src = `assets/sprites/props/${key}.png`;
-    }
-
-    for (const sid of STAGE_BG_IDS) {
-      const entry = { img: new Image(), loaded: false, failed: false };
-      BG_SPRITE_CACHE[sid] = entry;
-      entry.img.onload = () => {
-        entry.loaded = true;
-        const cbs = BG_LISTENERS[sid];
-        if (cbs && cbs.length) {
-          delete BG_LISTENERS[sid];
-          for (const fn of cbs) { try { fn(); } catch (_) {} }
-        }
-      };
-      entry.img.onerror = () => { entry.failed = true; };
-      entry.img.src = `assets/backgrounds/stage_${sid}.png`;
-    }
+  function ensureTowerSprite(key) {
+    if (typeof Image === 'undefined' || !TOWER_SPRITE_SET.has(key)) return null;
+    if (TOWER_SPRITE_CACHE[key]) return TOWER_SPRITE_CACHE[key];
+    const entry = { img: new Image(), loaded: false, failed: false };
+    TOWER_SPRITE_CACHE[key] = entry;
+    entry.img.onload = () => {
+      entry.loaded = true;
+      const cbs = TOWER_LISTENERS[key];
+      if (cbs && cbs.length) {
+        delete TOWER_LISTENERS[key];
+        for (const fn of cbs) { try { fn(); } catch (_) {} }
+      }
+    };
+    entry.img.onerror = () => { entry.failed = true; };
+    entry.img.decoding = 'async';
+    entry.img.src = `assets/sprites/towers/${key}.webp`;
+    return entry;
   }
-  preloadEnvironmentAndTowers();
+
+  function ensurePropSprite(key) {
+    if (typeof Image === 'undefined' || !PROP_SPRITE_SET.has(key)) return null;
+    if (PROP_SPRITE_CACHE[key]) return PROP_SPRITE_CACHE[key];
+    const entry = { img: new Image(), loaded: false, failed: false };
+    PROP_SPRITE_CACHE[key] = entry;
+    entry.img.onload = () => { entry.loaded = true; };
+    entry.img.onerror = () => { entry.failed = true; };
+    entry.img.decoding = 'async';
+    entry.img.src = `assets/sprites/props/${key}.webp`;
+    return entry;
+  }
+
+  function ensureStageBackground(sid) {
+    const numId = Number(sid);
+    if (typeof Image === 'undefined' || !STAGE_BG_SET.has(numId)) return null;
+    if (BG_SPRITE_CACHE[numId]) return BG_SPRITE_CACHE[numId];
+    const entry = { img: new Image(), loaded: false, failed: false };
+    BG_SPRITE_CACHE[numId] = entry;
+    entry.img.onload = () => {
+      entry.loaded = true;
+      const cbs = BG_LISTENERS[numId];
+      if (cbs && cbs.length) {
+        delete BG_LISTENERS[numId];
+        for (const fn of cbs) { try { fn(); } catch (_) {} }
+      }
+    };
+    entry.img.onerror = () => { entry.failed = true; };
+    entry.img.decoding = 'async';
+    entry.img.src = `assets/backgrounds/stage_${numId}.webp`;
+    return entry;
+  }
 
   function getTowerSpriteKey(type, branch) {
     return `${type}_${branch === 'A' || branch === 'B' ? branch : 'base'}`;
@@ -111,7 +122,7 @@
 
   function getLoadedTowerSprite(type, branch) {
     const key = getTowerSpriteKey(type, branch);
-    const entry = TOWER_SPRITE_CACHE[key];
+    const entry = ensureTowerSprite(key);
     if (entry && entry.loaded && !entry.failed && entry.img.naturalWidth > 0) return entry.img;
     return null;
   }
@@ -119,26 +130,29 @@
   art.onTowerSpriteLoaded = function (type, branch, cb) {
     const key = getTowerSpriteKey(type, branch);
     if (getLoadedTowerSprite(type, branch)) { cb(); return; }
+    ensureTowerSprite(key);
     if (!TOWER_LISTENERS[key]) TOWER_LISTENERS[key] = [];
     TOWER_LISTENERS[key].push(cb);
   };
 
   art.getPropSprite = function (propType) {
-    const entry = PROP_SPRITE_CACHE[propType];
+    const entry = ensurePropSprite(propType);
     if (entry && entry.loaded && !entry.failed && entry.img.naturalWidth > 0) return entry.img;
     return null;
   };
 
   art.getStageBackground = function (stageId) {
-    const entry = BG_SPRITE_CACHE[stageId];
+    const entry = ensureStageBackground(stageId);
     if (entry && entry.loaded && !entry.failed && entry.img.naturalWidth > 0) return entry.img;
     return null;
   };
 
   art.onBackgroundLoaded = function (stageId, cb) {
     if (art.getStageBackground(stageId)) { cb(); return; }
-    if (!BG_LISTENERS[stageId]) BG_LISTENERS[stageId] = [];
-    BG_LISTENERS[stageId].push(cb);
+    const numId = Number(stageId);
+    ensureStageBackground(numId);
+    if (!BG_LISTENERS[numId]) BG_LISTENERS[numId] = [];
+    BG_LISTENERS[numId].push(cb);
   };
 
   const SPRITE_CACHE = {};
@@ -147,51 +161,83 @@
   let hitFlashCanvas = null;
   let hitFlashCtx = null;
 
-  function preloadSprites() {
-    if (typeof Image === 'undefined') return;
-    for (const id of Object.keys(SPRITE_CONFIG)) {
-      const cfg = SPRITE_CONFIG[id];
-
-      // 1. Retrato estático (Grimório, Cards de Fase, Pose de Combate & Fallback)
-      const entry = { img: new Image(), loaded: false, failed: false };
-      SPRITE_CACHE[id] = entry;
-      entry.img.onload = () => {
-        entry.loaded = true;
-        const cbs = SPRITE_LISTENERS[id];
-        if (cbs && cbs.length) {
-          delete SPRITE_LISTENERS[id];
-          for (const fn of cbs) {
-            try { fn(); } catch (_) {}
-          }
+  function ensurePortraitSprite(id) {
+    if (typeof Image === 'undefined' || !SPRITE_CONFIG[id]) return null;
+    if (SPRITE_CACHE[id]) return SPRITE_CACHE[id];
+    const entry = { img: new Image(), loaded: false, failed: false };
+    SPRITE_CACHE[id] = entry;
+    entry.img.onload = () => {
+      entry.loaded = true;
+      const cbs = SPRITE_LISTENERS[id];
+      if (cbs && cbs.length) {
+        delete SPRITE_LISTENERS[id];
+        for (const fn of cbs) {
+          try { fn(); } catch (_) {}
         }
-      };
-      entry.img.onerror = () => {
-        entry.failed = true;
-      };
-      entry.img.src = `assets/sprites/portraits/${id}.png`;
+      }
+    };
+    entry.img.onerror = () => {
+      entry.failed = true;
+    };
+    entry.img.decoding = 'async';
+    entry.img.src = `assets/sprites/portraits/${id}.webp`;
+    return entry;
+  }
 
-      // 2. Sprite Sheet animado quadro-a-quadro (assets/sprites/sheets/<id>.png)
-      if (cfg.frames > 1) {
-        const sh = { img: new Image(), loaded: false, failed: false, frames: cfg.frames };
-        SHEET_CACHE[id] = sh;
-        sh.img.onload = () => {
-          sh.loaded = true;
-          if (sh.img.naturalHeight > 0) {
-            const detected = Math.round(sh.img.naturalWidth / sh.img.naturalHeight);
-            if (detected >= 2) sh.frames = detected;
-          }
-        };
-        sh.img.onerror = () => {
-          sh.failed = true;
-        };
-        sh.img.src = `assets/sprites/sheets/${id}.png`;
+  function ensureSheetSprite(id) {
+    const cfg = SPRITE_CONFIG[id];
+    if (typeof Image === 'undefined' || !cfg || !(cfg.frames > 1)) return null;
+    if (SHEET_CACHE[id]) return SHEET_CACHE[id];
+    const sh = { img: new Image(), loaded: false, failed: false, frames: cfg.frames };
+    SHEET_CACHE[id] = sh;
+    sh.img.onload = () => {
+      sh.loaded = true;
+      if (sh.img.naturalHeight > 0) {
+        const detected = Math.round(sh.img.naturalWidth / sh.img.naturalHeight);
+        if (detected >= 2) sh.frames = detected;
+      }
+    };
+    sh.img.onerror = () => {
+      sh.failed = true;
+    };
+    sh.img.decoding = 'async';
+    sh.img.src = `assets/sprites/sheets/${id}.webp`;
+    return sh;
+  }
+
+  /* Carregamento sob demanda apenas dos recursos usados na fase atual */
+  art.preloadStageAssets = function (stage) {
+    if (!stage || typeof Image === 'undefined') return;
+    ensureStageBackground(stage.bgStageId || stage.id);
+    for (const k of ['crossbow_base', 'mortar_base', 'ballista_base', 'frost_base', 'arcane_base', 'shrine_base']) {
+      ensureTowerSprite(k);
+    }
+    ensureSheetSprite('summon_spirit');
+    ensureSheetSprite('summon_elite');
+    if (Array.isArray(stage.props)) {
+      for (const p of stage.props) {
+        if (p && p.type) ensurePropSprite(p.type);
       }
     }
-  }
-  preloadSprites();
+    const enemyIds = new Set();
+    if (stage.bossId) enemyIds.add(stage.bossId);
+    if (Array.isArray(stage.waves)) {
+      for (const wave of stage.waves) {
+        for (const g of wave) {
+          if (g && g.id) enemyIds.add(g.id);
+        }
+      }
+    }
+    // Inimigos que podem ser invocados por necromantes / bosses
+    enemyIds.add('skeleton');
+    for (const id of enemyIds) {
+      ensurePortraitSprite(id);
+      ensureSheetSprite(id);
+    }
+  };
 
   function getLoadedSprite(id) {
-    const entry = SPRITE_CACHE[id];
+    const entry = ensurePortraitSprite(id);
     if (entry && entry.loaded && !entry.failed && entry.img.naturalWidth > 0) {
       return entry.img;
     }
@@ -199,7 +245,7 @@
   }
 
   function getLoadedSheet(id) {
-    const sh = SHEET_CACHE[id];
+    const sh = ensureSheetSprite(id);
     if (sh && sh.loaded && !sh.failed && sh.img.naturalWidth > 0 && sh.img.naturalHeight > 0) {
       return sh;
     }
@@ -219,6 +265,7 @@
       cb();
       return;
     }
+    ensurePortraitSprite(id);
     if (!SPRITE_LISTENERS[id]) SPRITE_LISTENERS[id] = [];
     SPRITE_LISTENERS[id].push(cb);
   };

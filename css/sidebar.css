@@ -608,3 +608,27 @@
   border-color: #34d399;
   color: #ecfdf5;
 }
+
+.tower-card.daily-locked {
+  opacity: 0.36;
+  filter: grayscale(0.8);
+  cursor: not-allowed;
+  border-style: dashed;
+}
+
+.insp-terrain-badge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  border-radius: 2px;
+  background: rgba(16, 13, 10, 0.85);
+  border: 1px solid var(--gold);
+  border-left-width: 3px;
+  font-size: 0.7rem;
+  color: var(--text-main);
+}
+
+.insp-terrain-badge strong {
+  color: var(--gold-bright);
+}

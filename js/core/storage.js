@@ -6,6 +6,7 @@
 
   const TD = (global.TD = global.TD || {});
   const STORAGE_KEY = 'bastiao_das_cinzas_save_v1';
+  const CHECKPOINT_KEY = 'bastiao_das_cinzas_checkpoint_v1';
 
   const BLUEPRINT_ORDER = ['2', '3A', '3B', '4A', '4B'];
 
@@ -22,6 +23,7 @@
     achievements: {},       // { achId: timestamp }
     equippedTitle: '',      // título cosmético exibido na tela inicial
     reactionsTriggered: {}, // { shatter, thermal_shock, corrupt_blood, conductivity }
+    dailyClears: {},        // { 'YYYY-MM-DD': { won, stars, wave, lives, maxLives, kills, totalDamage } }
     bossRushWins: 0,
     bossRushBestWave: 0,
     tutorialSeen: false,
@@ -48,6 +50,7 @@
     merged.oathClears = Object.assign({}, parsed.oathClears && typeof parsed.oathClears === 'object' ? parsed.oathClears : {});
     merged.achievements = Object.assign({}, parsed.achievements && typeof parsed.achievements === 'object' ? parsed.achievements : {});
     merged.reactionsTriggered = Object.assign({}, parsed.reactionsTriggered && typeof parsed.reactionsTriggered === 'object' ? parsed.reactionsTriggered : {});
+    merged.dailyClears = Object.assign({}, parsed.dailyClears && typeof parsed.dailyClears === 'object' ? parsed.dailyClears : {});
     merged.equippedTitle = typeof parsed.equippedTitle === 'string' ? parsed.equippedTitle.slice(0, 48) : '';
     merged.bossRushWins = Math.max(0, parseInt(parsed.bossRushWins, 10) || 0);
     merged.bossRushBestWave = Math.max(0, parseInt(parsed.bossRushBestWave, 10) || 0);
@@ -116,6 +119,7 @@
     reset() {
       this.data = defaultSave();
       this.save();
+      this.clearCheckpoint();
       this.applyAudioSettings();
     },
 
@@ -421,6 +425,63 @@
     setTutorialSeen(val = true) {
       this.data.tutorialSeen = !!val;
       this.save();
+    },
+
+    /* ==================== PROVAÇÃO DIÁRIA ==================== */
+    recordDailyResult(dateKey, info) {
+      if (!dateKey || !info) return;
+      if (!this.data.dailyClears) this.data.dailyClears = {};
+      const prev = this.data.dailyClears[dateKey];
+      // Preserva vitória se já venceu hoje, ou atualiza se obteve mais estrelas/dano
+      if (prev && prev.won && !info.won) return;
+      if (prev && prev.won && info.won && (prev.stars || 0) > (info.stars || 0)) return;
+      this.data.dailyClears[dateKey] = Object.assign({}, info, { savedAt: Date.now() });
+      this.save();
+    },
+
+    getDailyResult(dateKey) {
+      if (!this.data.dailyClears || !dateKey) return null;
+      return this.data.dailyClears[dateKey] || null;
+    },
+
+    getDailyWinsCount() {
+      if (!this.data.dailyClears) return 0;
+      return Object.values(this.data.dailyClears).filter((r) => r && r.won).length;
+    },
+
+    /* ==================== AUTO-CHECKPOINT DE BATALHA ==================== */
+    saveCheckpoint(snapshot) {
+      if (!snapshot || typeof snapshot !== 'object') return false;
+      try {
+        global.localStorage.setItem(CHECKPOINT_KEY, JSON.stringify(snapshot));
+        return true;
+      } catch (e) {
+        return false;
+      }
+    },
+
+    loadCheckpoint() {
+      try {
+        const raw = global.localStorage.getItem(CHECKPOINT_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== 'object' || !parsed.stageId) return null;
+        return parsed;
+      } catch (e) {
+        return null;
+      }
+    },
+
+    hasCheckpoint() {
+      return !!this.loadCheckpoint();
+    },
+
+    clearCheckpoint() {
+      try {
+        global.localStorage.removeItem(CHECKPOINT_KEY);
+      } catch (e) {
+        // Ignora
+      }
     },
 
     evaluateAchievements(ctx = {}) {

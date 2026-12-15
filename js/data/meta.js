@@ -336,4 +336,196 @@
     }
     return out;
   };
+
+  /* ==================== PONTOS DE TERRENO ESTRATÉGICOS ==================== */
+  TD.TERRAIN_SPOT_TYPES = {
+    high_ground: {
+      id: 'high_ground',
+      name: 'Terreno Elevado',
+      shortLabel: '+15% Alcance',
+      desc: 'Posição elevada no relevo: concede +15% de alcance à torre erguida aqui.',
+      icon: 'mountain',
+      color: '#eab308',
+      fill: 'rgba(234, 179, 8, 0.16)',
+      stroke: 'rgba(250, 204, 21, 0.85)',
+      rangeBonus: 0.15
+    },
+    ancient_altar: {
+      id: 'ancient_altar',
+      name: 'Altar Antigo',
+      shortLabel: '+15% Dano Mágico',
+      desc: 'Runa arcana ancestral: concede +15% de dano a Altar Arcano, Obelisco da Geada e espíritos do Santuário (+8% nas demais torres).',
+      icon: 'sigil',
+      color: '#a78bfa',
+      fill: 'rgba(139, 92, 246, 0.18)',
+      stroke: 'rgba(167, 139, 250, 0.88)',
+      magicDamageBonus: 0.15,
+      otherDamageBonus: 0.08,
+      magicTypes: ['arcane', 'frost', 'shrine']
+    },
+    ruined_forge: {
+      id: 'ruined_forge',
+      name: 'Forja em Ruínas',
+      shortLabel: '-15% Upgrade',
+      desc: 'Brasas de uma forja esquecida: reduz em 15% o custo de todos os aprimoramentos desta torre.',
+      icon: 'anvil',
+      color: '#fb923c',
+      fill: 'rgba(249, 115, 22, 0.16)',
+      stroke: 'rgba(251, 146, 60, 0.88)',
+      upgradeDiscount: 0.15
+    }
+  };
+
+  TD.getTerrainSpotDef = function (type) {
+    return TD.TERRAIN_SPOT_TYPES[type] || null;
+  };
+
+  /* ==================== PROVAÇÃO DIÁRIA (SEED POR DATA LOCAL) ==================== */
+  TD.DAILY_MODIFIERS = [
+    {
+      id: 'arcane_frost_only',
+      name: 'Selo Elemental',
+      shortTag: 'Apenas Arcano, Geada e Santuário • +18% dano',
+      desc: 'Somente Altar Arcano, Obelisco da Geada e Santuário da Graça podem ser erguidos, mas todas recebem +18% de dano.',
+      icon: 'frost',
+      allowedTowers: ['arcane', 'frost', 'shrine'],
+      towerDamageBonus: 0.18
+    },
+    {
+      id: 'haste_rich',
+      name: 'Marcha Febril',
+      shortTag: 'Inimigos +20% vel. • +40% Runas por abate',
+      desc: 'As hordas marcham 20% mais depressa, porém cada criatura abatida concede +40% de Runas adicionais.',
+      icon: 'bolt',
+      enemySpeedMult: 1.20,
+      killRuneBonus: 0.40
+    },
+    {
+      id: 'iron_bastion',
+      name: 'Bastilha de Ferro',
+      shortTag: 'Apenas Besta, Balista e Morteiro • +15% cadência',
+      desc: 'Somente torres marciais (Besta, Balista e Morteiro) são permitidas, recebendo +15% de velocidade de ataque.',
+      icon: 'swords',
+      allowedTowers: ['crossbow', 'ballista', 'mortar'],
+      towerRateBonus: 0.15
+    },
+    {
+      id: 'blood_moon',
+      name: 'Lua Carmesim',
+      shortTag: 'Inimigos +20% HP • +30% dano em Crítico/Sangue',
+      desc: 'Sob a Lua Carmesim, inimigos têm +20% de vida máxima, mas Críticos e Hemorragia causam +30% de dano.',
+      icon: 'blood',
+      enemyHpMult: 1.20,
+      critBleedBonus: 0.30
+    },
+    {
+      id: 'frugal_forge',
+      name: 'Forja Austera',
+      shortTag: '-25% Runas iniciais • -20% custo de upgrades',
+      desc: 'Inicie a provação com 25% menos Runas, mas todos os aprimoramentos de torres custam 20% menos.',
+      icon: 'anvil',
+      startRunesMult: 0.75,
+      upgradeDiscount: 0.20
+    },
+    {
+      id: 'pyre_surge',
+      name: 'Maré das Cinzas',
+      shortTag: 'Ondas +20% inimigos • Encantamentos -30% recarga',
+      desc: 'Hordas mais numerosas (+20% inimigos), mas seus Encantamentos recarregam 30% mais depressa para conter a avalanche.',
+      icon: 'spark',
+      extraEnemyMult: 1.20,
+      abilityCdReduction: 0.30
+    }
+  ];
+
+  function hashSeedStr(str) {
+    let h = 2166136261 >>> 0;
+    for (let i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619) >>> 0;
+    }
+    return h >>> 0;
+  }
+
+  function makeSeededRng(seed) {
+    let a = seed >>> 0;
+    return function () {
+      a = (a + 0x6D2B79F5) >>> 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  TD.getLocalDateKey = function (dateObj = new Date()) {
+    const y = dateObj.getFullYear();
+    const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+    const d = String(dateObj.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  };
+
+  TD.formatDateKeyBR = function (dateKey) {
+    const parts = String(dateKey || '').split('-');
+    if (parts.length !== 3) return dateKey;
+    return `${parts[2]}/${parts[1]}/${parts[0]}`;
+  };
+
+  TD.getDailyTrial = function (dateObj = new Date()) {
+    const dateKey = TD.getLocalDateKey(dateObj);
+    const rng = makeSeededRng(hashSeedStr('VELKAR_DAILY_' + dateKey));
+
+    // Escolhe fase entre 1 e 10
+    const stageId = 1 + Math.floor(rng() * 10);
+    const stage = (TD.STAGES && TD.STAGES.find((s) => s.id === stageId)) || null;
+
+    // Escolhe 1 modificador especial
+    const modIdx = Math.floor(rng() * TD.DAILY_MODIFIERS.length);
+    const modifier = TD.DAILY_MODIFIERS[modIdx];
+
+    // Escolhe 1 ou 2 Juramentos (evita combinar "Chama Única" com fase 10 em dias normais para manter justo, ou sorteia 1-2)
+    const oathPool = TD.OATHS.map((o) => o.id);
+    // Shuffle determinístico
+    for (let i = oathPool.length - 1; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1));
+      const tmp = oathPool[i];
+      oathPool[i] = oathPool[j];
+      oathPool[j] = tmp;
+    }
+    const oathCount = rng() < 0.65 ? 1 : 2;
+    const oathIds = oathPool.slice(0, oathCount);
+    const oaths = oathIds.map((id) => TD.getOathById(id)).filter(Boolean);
+
+    return {
+      dateKey,
+      dateLabel: TD.formatDateKeyBR(dateKey),
+      stageId,
+      stage,
+      modifier,
+      oathIds,
+      oaths
+    };
+  };
+
+  TD.formatDailyShareText = function (trial, res) {
+    if (!trial || !res) return '';
+    const stage = trial.stage || (TD.STAGES && TD.STAGES.find((s) => s.id === trial.stageId));
+    const stageTitle = stage ? `Reino ${stage.roman}: ${stage.name}` : `Reino ${trial.stageId}`;
+    const oathsText = trial.oaths && trial.oaths.length > 0
+      ? trial.oaths.map((o) => o.name).join(' + ')
+      : 'Nenhum';
+    const starIcons = res.victory ? '★'.repeat(res.stars || 1) + '☆'.repeat(Math.max(0, 3 - (res.stars || 1))) : '✖';
+    const statusStr = res.victory
+      ? `VITÓRIA ${starIcons}`
+      : `DERROTA (Onda ${res.wave || 1})`;
+    const dmgVal = res.totalDamage >= 1000
+      ? `${(res.totalDamage / 1000).toFixed(1).replace('.', ',')}k`
+      : String(res.totalDamage || 0);
+    return [
+      `🔥 Bastião das Cinzas — Provação Diária (${trial.dateLabel})`,
+      `🏰 ${stageTitle}`,
+      `⚔️ Modificador: ${trial.modifier.name} (${trial.modifier.shortTag})`,
+      `🌑 Juramentos: ${oathsText}`,
+      `⭐ Resultado: ${statusStr} • ${res.lives}/${res.maxLives} Brasas • ${res.kills} Abates • ${dmgVal} Dano`
+    ].join('\n');
+  };
 })(window);

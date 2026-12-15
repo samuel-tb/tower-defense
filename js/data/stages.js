@@ -935,6 +935,24 @@
   stage7.paths[0].push({ x: 875, y: 290 });
   stage7.paths[1].push({ x: 875, y: 290 });
 
+  // Pontos de Terreno Estratégicos validados (3 por província: Terreno Elevado, Altar Antigo, Forja em Ruínas)
+  const STAGE_TERRAIN_SPOTS = {
+    1:  [{ type: 'ancient_altar', x: 130, y: 230 }, { type: 'ruined_forge', x: 430, y: 330 }, { type: 'high_ground', x: 610, y: 250 }],
+    2:  [{ type: 'ruined_forge', x: 110, y: 370 }, { type: 'high_ground', x: 310, y: 170 }, { type: 'ancient_altar', x: 610, y: 370 }],
+    3:  [{ type: 'high_ground', x: 350, y: 290 }, { type: 'ancient_altar', x: 550, y: 310 }, { type: 'ruined_forge', x: 730, y: 250 }],
+    4:  [{ type: 'ancient_altar', x: 250, y: 290 }, { type: 'ruined_forge', x: 410, y: 170 }, { type: 'high_ground', x: 650, y: 170 }],
+    5:  [{ type: 'ruined_forge', x: 350, y: 290 }, { type: 'high_ground', x: 550, y: 230 }, { type: 'ancient_altar', x: 710, y: 350 }],
+    6:  [{ type: 'high_ground', x: 230, y: 210 }, { type: 'ancient_altar', x: 370, y: 390 }, { type: 'ruined_forge', x: 650, y: 150 }],
+    7:  [{ type: 'ancient_altar', x: 370, y: 290 }, { type: 'ruined_forge', x: 570, y: 270 }, { type: 'high_ground', x: 770, y: 390 }],
+    8:  [{ type: 'ruined_forge', x: 90, y: 230 }, { type: 'high_ground', x: 270, y: 350 }, { type: 'ancient_altar', x: 770, y: 230 }],
+    9:  [{ type: 'high_ground', x: 450, y: 230 }, { type: 'ancient_altar', x: 650, y: 350 }, { type: 'ruined_forge', x: 770, y: 190 }],
+    10: [{ type: 'ancient_altar', x: 270, y: 290 }, { type: 'ruined_forge', x: 770, y: 210 }, { type: 'high_ground', x: 790, y: 410 }],
+    11: [{ type: 'ruined_forge', x: 350, y: 410 }, { type: 'high_ground', x: 590, y: 170 }, { type: 'ancient_altar', x: 770, y: 370 }]
+  };
+  for (const st of TD.STAGES) {
+    st.terrainSpots = STAGE_TERRAIN_SPOTS[st.id] || [];
+  }
+
   /* ==================== MODO ARENA EXTRA: CORTE DOS SENHORES (BOSS RUSH) ==================== */
   const stage10 = TD.STAGES[9];
   TD.BOSS_RUSH_STAGE = {
@@ -958,6 +976,7 @@
     paths: stage10.paths,
     bonfire: stage10.bonfire,
     props: stage10.props,
+    terrainSpots: stage10.terrainSpots,
     waves: [
       // Onda 1 — O Carrasco da Vila
       [

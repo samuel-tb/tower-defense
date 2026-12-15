@@ -922,6 +922,11 @@
         TD.art.drawGroundProp(ctx, gp, nowSec);
       }
 
+      // 2A. Pontos de Terreno Estratégicos (Terreno Elevado, Altar Antigo, Forja em Ruínas)
+      if (stage.terrainSpots && stage.terrainSpots.length > 0) {
+        this.drawTerrainSpots(ctx, engine, stage, nowSec);
+      }
+
       // 2B. Prévia animada das rotas antes da Onda 1 (mostra de onde vêm as hordas!)
       if (engine.waveIndex === 0 && engine.pathData && engine.pathData.length > 0) {
         this.drawPreWaveRouteHints(ctx, engine, stage, nowSec);
@@ -1170,10 +1175,15 @@
           const def = TD.TOWERS[engine.placingTowerId];
           const preset = engine.getPlacingPresetInfo() || TD.getTowerPresetInfo(engine.placingTowerId, 1, null);
           const isInf = !!(engine.stage && engine.stage.infiniteRunes);
-          const blockingProp = engine.getBlockingPropAt ? engine.getBlockingPropAt(px, py) : null;
-          const ok = engine.canPlaceTower(px, py) && (isInf || engine.runes >= preset.directCost);
-          const stroke = ok ? 'rgba(191, 160, 90, 0.84)' : 'rgba(196, 59, 67, 0.88)';
-          const fill = ok ? 'rgba(191, 160, 90, 0.11)' : 'rgba(138, 29, 36, 0.17)';
+          const resolved = engine.resolvePlacementCoords ? engine.resolvePlacementCoords(px, py) : { x: px, y: py, spot: null };
+          const gx = resolved.x;
+          const gy = resolved.y;
+          const spot = resolved.spot;
+          const spotDef = spot && TD.getTerrainSpotDef ? TD.getTerrainSpotDef(spot.type) : null;
+          const blockingProp = engine.getBlockingPropAt ? engine.getBlockingPropAt(gx, gy) : null;
+          const ok = engine.canPlaceTower(gx, gy) && engine.isTowerAllowed(engine.placingTowerId) && (isInf || engine.hasEnoughRunes(preset.directCost));
+          const stroke = ok ? (spotDef ? spotDef.stroke : 'rgba(191, 160, 90, 0.84)') : 'rgba(196, 59, 67, 0.88)';
+          const fill = ok ? (spotDef ? spotDef.fill : 'rgba(191, 160, 90, 0.11)') : 'rgba(138, 29, 36, 0.17)';
 
           // Destaca a área bloqueada do obstáculo se o jogador estiver tentando construir sobre ele
           if (blockingProp && TD.getPropBlockingZones) {
@@ -1191,16 +1201,19 @@
             ctx.restore();
           }
 
-          this.drawRangeCircle(ctx, px, py, preset.stats.range, stroke, fill);
+          const previewRange = spot && spot.type === 'high_ground'
+            ? Math.round(preset.stats.range * 1.15)
+            : preset.stats.range;
+          this.drawRangeCircle(ctx, gx, gy, previewRange, stroke, fill);
 
-          this.withUprightAt(ctx, px, py, () => {
+          this.withUprightAt(ctx, gx, gy, () => {
             ctx.globalAlpha = ok ? 0.9 : 0.48;
             TD.art.drawTower25D(
               ctx,
               {
                 type: def.id,
-                x: px,
-                y: py,
+                x: gx,
+                y: gy,
                 level: preset.level,
                 branch: preset.branch,
                 angle: 0,
@@ -1217,21 +1230,33 @@
             const tag = isInf ? `${preset.badge} • ∞` : `${preset.badge} • ${preset.directCost} Runas`;
             const tw = ctx.measureText(tag).width + 14;
             ctx.fillStyle = 'rgba(12, 10, 8, 0.92)';
-            ctx.fillRect(px - tw / 2, py + 18, tw, 18);
-            ctx.strokeStyle = ok ? '#bfa05a' : '#c43b43';
+            ctx.fillRect(gx - tw / 2, gy + 18, tw, 18);
+            ctx.strokeStyle = ok ? (spotDef ? spotDef.color : '#bfa05a') : '#c43b43';
             ctx.lineWidth = 1;
-            ctx.strokeRect(px - tw / 2, py + 18, tw, 18);
+            ctx.strokeRect(gx - tw / 2, gy + 18, tw, 18);
             ctx.fillStyle = ok ? '#e4cb8d' : '#e4a4a8';
-            ctx.fillText(tag, px, py + 30.5);
+            ctx.fillText(tag, gx, gy + 30.5);
+
+            if (spotDef && ok) {
+              const bTag = `${spotDef.name}: ${spotDef.shortLabel}`;
+              ctx.font = '700 9.5px "Cinzel", Georgia, serif';
+              const bw = ctx.measureText(bTag).width + 12;
+              ctx.fillStyle = 'rgba(12, 10, 8, 0.94)';
+              ctx.fillRect(gx - bw / 2, gy - 44, bw, 16);
+              ctx.strokeStyle = spotDef.color;
+              ctx.strokeRect(gx - bw / 2, gy - 44, bw, 16);
+              ctx.fillStyle = spotDef.color;
+              ctx.fillText(bTag, gx, gy - 32.5);
+            }
 
             if (!ok) {
               ctx.strokeStyle = '#c43b43';
               ctx.lineWidth = 2.4;
               ctx.beginPath();
-              ctx.moveTo(px - 13, py - 13);
-              ctx.lineTo(px + 13, py + 13);
-              ctx.moveTo(px + 13, py - 13);
-              ctx.lineTo(px - 13, py + 13);
+              ctx.moveTo(gx - 13, gy - 13);
+              ctx.lineTo(gx + 13, gy + 13);
+              ctx.moveTo(gx + 13, gy - 13);
+              ctx.lineTo(gx - 13, gy + 13);
               ctx.stroke();
             }
           });
@@ -2090,6 +2115,88 @@
         }
       }
       ctx.restore();
+    }
+
+    drawTerrainSpots(ctx, engine, stage, nowSec) {
+      if (!stage.terrainSpots || !TD.getTerrainSpotDef) return;
+      const placing = !!engine.placingTowerId;
+      for (const spot of stage.terrainSpots) {
+        const def = TD.getTerrainSpotDef(spot.type);
+        if (!def) continue;
+        const occupied = engine.towers.some((t) => Math.hypot(t.x - spot.x, t.y - spot.y) < 28);
+        const pulse = 0.5 + 0.5 * Math.sin(nowSec * 2.6 + spot.x * 0.03);
+
+        ctx.save();
+        ctx.translate(spot.x, spot.y);
+
+        // Base circular rúnica no solo (elipse 2.5D)
+        const rad = occupied ? 24 : 21;
+        const g = ctx.createRadialGradient(0, 2, 2, 0, 2, rad + 6);
+        g.addColorStop(0, def.fill);
+        g.addColorStop(0.75, def.fill);
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.ellipse(0, 2, rad + 6, (rad + 6) * 0.62, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Anel esculpido
+        ctx.strokeStyle = def.color;
+        ctx.globalAlpha = occupied ? 0.52 : (placing ? 0.85 + 0.15 * pulse : 0.48 + 0.25 * pulse);
+        ctx.lineWidth = placing && !occupied ? 2.1 : 1.4;
+        ctx.setLineDash(occupied ? [] : [5, 3]);
+        ctx.beginPath();
+        ctx.ellipse(0, 2, rad, rad * 0.62, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Símbolo central quando livre
+        if (!occupied) {
+          ctx.globalAlpha = placing ? 0.95 : 0.72;
+          ctx.strokeStyle = def.color;
+          ctx.fillStyle = def.color;
+          ctx.lineWidth = 1.6;
+          if (spot.type === 'high_ground') {
+            // Chevron duplo (Terreno Elevado)
+            ctx.beginPath();
+            ctx.moveTo(-6, 4); ctx.lineTo(0, -3); ctx.lineTo(6, 4);
+            ctx.moveTo(-5, 9); ctx.lineTo(0, 3); ctx.lineTo(5, 9);
+            ctx.stroke();
+          } else if (spot.type === 'ancient_altar') {
+            // Estrela arcana (Altar Antigo)
+            ctx.beginPath();
+            ctx.moveTo(0, -6); ctx.lineTo(2, 0); ctx.lineTo(7, 2);
+            ctx.lineTo(2, 4); ctx.lineTo(0, 10); ctx.lineTo(-2, 4);
+            ctx.lineTo(-7, 2); ctx.lineTo(-2, 0); ctx.closePath();
+            ctx.fill();
+          } else {
+            // Bigorna / Martelo (Forja em Ruínas)
+            ctx.beginPath();
+            ctx.moveTo(-7, 0); ctx.lineTo(7, 0); ctx.lineTo(4, 4);
+            ctx.lineTo(6, 8); ctx.lineTo(-6, 8); ctx.lineTo(-4, 4); ctx.closePath();
+            ctx.fill();
+          }
+        }
+        ctx.restore();
+
+        // Legenda flutuante discreta quando construindo torre ou antes da Onda 1
+        if (!occupied && (placing || engine.waveIndex === 0)) {
+          this.withUprightAt(ctx, spot.x, spot.y, () => {
+            ctx.globalAlpha = placing ? 0.94 : 0.78;
+            ctx.font = '700 9px "Cinzel", Georgia, serif';
+            ctx.textAlign = 'center';
+            const lbl = def.shortLabel;
+            const lw = ctx.measureText(lbl).width + 10;
+            ctx.fillStyle = 'rgba(10, 8, 7, 0.85)';
+            ctx.fillRect(spot.x - lw / 2, spot.y + 13, lw, 14);
+            ctx.strokeStyle = def.color;
+            ctx.lineWidth = 0.85;
+            ctx.strokeRect(spot.x - lw / 2, spot.y + 13, lw, 14);
+            ctx.fillStyle = def.color;
+            ctx.fillText(lbl, spot.x, spot.y + 23);
+          });
+        }
+      }
     }
   }
 

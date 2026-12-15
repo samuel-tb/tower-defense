@@ -137,6 +137,27 @@
       this.kills = 0;
       this.totalRunesEarned = 0;
       this.totalDamageDealt = 0;
+      this.damageByTowerType = {
+        crossbow: 0,
+        mortar: 0,
+        ballista: 0,
+        frost: 0,
+        arcane: 0,
+        shrine: 0,
+        ability: 0
+      };
+      this.damageByReaction = {
+        shatter: 0,
+        thermal_shock: 0,
+        corrupt_blood: 0,
+        conductivity: 0
+      };
+      this.reactionCounts = {
+        shatter: 0,
+        thermal_shock: 0,
+        corrupt_blood: 0,
+        conductivity: 0
+      };
       this.retiredTowers = [];
 
       this.towers = [];
@@ -148,6 +169,8 @@
       this.craters = [];
       this.summons = [];
       this.floatingTexts = [];
+
+      this.dailyTrial = null;
 
       this.spawnQueue = [];
       this.waveTotalEnemies = 0;
@@ -193,7 +216,7 @@
       this.doubleRunesTimer = 0;
     }
 
-    loadStage(stageId, startEndless = false) {
+    loadStage(stageId, startEndless = false, options = {}) {
       const stage = (stageId === 12 || stageId === 'boss_rush') && TD.BOSS_RUSH_STAGE
         ? TD.BOSS_RUSH_STAGE
         : (TD.STAGES.find((s) => s.id === stageId) || TD.STAGES[0]);
@@ -201,13 +224,26 @@
       this.resetState();
       this.endlessMode = !!startEndless;
 
-      // Carrega Relíquias equipadas e Juramentos ativos do Altar das Cinzas
-      this.equippedRelicIds = TD.storage ? TD.storage.getEquippedRelics() : [];
-      this.activeOathIds = (!stage.isExtraChallenge && !stage.isBossRush) && TD.storage ? TD.storage.getActiveOaths() : [];
+      const dailyTrial = options && options.dailyTrial ? options.dailyTrial : null;
+      this.dailyTrial = dailyTrial;
+
+      // Carrega Relíquias equipadas e Juramentos ativos (Provação Diária usa Juramentos da seed do dia)
+      this.equippedRelicIds = Array.isArray(options.equippedRelicIds)
+        ? [...options.equippedRelicIds]
+        : (TD.storage ? TD.storage.getEquippedRelics() : []);
+      this.activeOathIds = dailyTrial
+        ? [...(dailyTrial.oathIds || [])]
+        : Array.isArray(options.activeOathIds)
+          ? [...options.activeOathIds]
+          : ((!stage.isExtraChallenge && !stage.isBossRush) && TD.storage ? TD.storage.getActiveOaths() : []);
       this.relicBonuses = TD.computeRelicBonuses ? TD.computeRelicBonuses(this.equippedRelicIds) : this.relicBonuses;
       this.oathMods = TD.computeOathModifiers ? TD.computeOathModifiers(this.activeOathIds) : this.oathMods;
 
-      this.runes = stage.infiniteRunes ? stage.startRunes : (stage.startRunes + (this.relicBonuses.startRunes || 0));
+      const mod = dailyTrial && dailyTrial.modifier ? dailyTrial.modifier : null;
+      const startBase = stage.infiniteRunes
+        ? stage.startRunes
+        : Math.round((stage.startRunes + (this.relicBonuses.startRunes || 0)) * ((mod && mod.startRunesMult) || 1));
+      this.runes = startBase;
       const baseLives = stage.lives + (stage.isExtraChallenge ? 0 : (this.relicBonuses.extraLives || 0));
       this.maxLives = this.oathMods.forceMaxLives > 0 ? this.oathMods.forceMaxLives : baseLives;
       this.lives = this.maxLives;
@@ -223,6 +259,9 @@
       }
 
       this.precomputePaths();
+      if (TD.art && TD.art.preloadStageAssets) {
+        TD.art.preloadStageAssets(stage);
+      }
       this.renderer.initStage(stage);
 
       if (TD.music) {
@@ -236,7 +275,28 @@
         this.loop(this.lastFrameTime);
       }
 
-      this.emitChange();
+      if (!options.fromCheckpoint) {
+        this.emitChange();
+      }
+    }
+
+    loadDailyTrial(trialObj = null) {
+      const trial = trialObj || (TD.getDailyTrial ? TD.getDailyTrial() : null);
+      if (!trial) return;
+      this.loadStage(trial.stageId, false, { dailyTrial: trial });
+      this.showBanner('PROVAÇÃO DIÁRIA', `${trial.modifier.name} • ${trial.dateLabel}`, 'gold', 2.8);
+    }
+
+    getDailyModifier() {
+      return this.dailyTrial && this.dailyTrial.modifier ? this.dailyTrial.modifier : null;
+    }
+
+    isTowerAllowed(towerId) {
+      const mod = this.getDailyModifier();
+      if (mod && Array.isArray(mod.allowedTowers) && mod.allowedTowers.length > 0) {
+        return mod.allowedTowers.includes(towerId);
+      }
+      return true;
     }
 
     stop() {
@@ -328,12 +388,12 @@
     }
 
     hasEnoughRunes(cost) {
-      return this.isInfiniteRunes() || this.runes >= cost;
+      return this.isInfiniteRunes() || Math.floor(this.runes) >= Math.round(cost);
     }
 
     spendRunes(cost) {
       if (!this.isInfiniteRunes()) {
-        this.runes -= cost;
+        this.runes = Math.max(0, Math.round(this.runes - Math.round(cost)));
       }
     }
 
@@ -386,12 +446,24 @@
       }
     }
 
-    getUpgradeCost(baseCost) {
-      const disc = (this.relicBonuses && this.relicBonuses.upgradeDiscount) || 0;
+    getUpgradeCost(baseCost, tower = null) {
+      let disc = (this.relicBonuses && this.relicBonuses.upgradeDiscount) || 0;
+      const mod = this.getDailyModifier();
+      if (mod && mod.upgradeDiscount) disc += mod.upgradeDiscount;
+      const tgtTower = tower || this.selectedTower;
+      if (tgtTower && tgtTower.terrainSpot === 'ruined_forge') {
+        const sDef = TD.getTerrainSpotDef ? TD.getTerrainSpotDef('ruined_forge') : null;
+        disc += (sDef && sDef.upgradeDiscount) || 0.15;
+      }
+      disc = Math.min(0.45, disc);
       return Math.max(1, Math.round(baseCost * (1 - disc)));
     }
 
     selectTowerToPlace(towerId, level = null, branch = null) {
+      if (!this.isTowerAllowed(towerId)) {
+        this.addFloatingText(480, 120, 'Torre selada nesta Provação', '#f87171', true, true);
+        return;
+      }
       this.targetingAbilityId = null;
       this.settingRallyTower = null;
       this.touchPreview = null;
@@ -441,6 +513,29 @@
       this.selectedEnemy = null;
       this.previewUpgradeRange = null;
       this.emitChange();
+    }
+
+    getTerrainSpotAt(x, y, snapRadius = 24, ignoreTower = null) {
+      if (!this.stage || !Array.isArray(this.stage.terrainSpots)) return null;
+      let best = null;
+      let bestD = snapRadius;
+      for (const spot of this.stage.terrainSpots) {
+        const d = Math.hypot(x - spot.x, y - spot.y);
+        if (d <= bestD) {
+          const occupied = this.towers.some((t) => t !== ignoreTower && Math.hypot(t.x - spot.x, t.y - spot.y) < 28);
+          if (!occupied) {
+            best = spot;
+            bestD = d;
+          }
+        }
+      }
+      return best;
+    }
+
+    resolvePlacementCoords(x, y) {
+      const spot = this.getTerrainSpotAt(x, y, 24);
+      if (spot) return { x: spot.x, y: spot.y, spot };
+      return { x, y, spot: null };
     }
 
     startRallyTargeting(tower = null) {
@@ -514,7 +609,11 @@
         this.touchPreview = null;
         return;
       }
-      const mode = this.targetingAbilityId ? 'ability' : this.settingRallyTower ? 'rally' : 'tower';
+      const mode = this.targetingAbilityId
+        ? 'ability'
+        : this.settingRallyTower
+          ? 'rally'
+          : 'tower';
       this.touchPreview = { x, y, mode };
       this.emitChange();
     }
@@ -592,14 +691,22 @@
 
       // 2. Modo construção de torre (suporta Nv. 1 ou projetos já forjados em fases anteriores!)
       if (this.placingTowerId) {
+        if (!this.isTowerAllowed(this.placingTowerId)) {
+          this.addFloatingText(x, y - 14, 'Torre selada nesta Provação', '#f87171', false);
+          return;
+        }
         const def = TD.TOWERS[this.placingTowerId];
         const preset = this.getPlacingPresetInfo() || TD.getTowerPresetInfo(this.placingTowerId, 1, null);
-        if (!this.canPlaceTower(x, y)) {
+        const resolved = this.resolvePlacementCoords(x, y);
+        const px = resolved.x;
+        const py = resolved.y;
+        const spot = resolved.spot;
+        if (!this.canPlaceTower(px, py)) {
           this.addFloatingText(x, y - 14, 'Terreno bloqueado', '#f87171', false);
           return;
         }
         if (!this.hasEnoughRunes(preset.directCost)) {
-          this.addFloatingText(x, y - 14, `Requer ${preset.directCost} ◈`, '#f87171', false);
+          this.addFloatingText(px, py - 14, `Requer ${preset.directCost} ◈`, '#f87171', false);
           return;
         }
 
@@ -607,8 +714,8 @@
         const tower = {
           id: this.nextId++,
           type: def.id,
-          x,
-          y,
+          x: px,
+          y: py,
           level: preset.level,
           branch: preset.branch,
           invested: this.isInfiniteRunes() ? 0 : preset.directCost,
@@ -625,6 +732,7 @@
           auraDamageBonus: 0,
           auraRateBonus: 0,
           auraRangeBonus: 0,
+          terrainSpot: spot ? spot.type : null,
           debuff: null,
           summonRespawn: 0
         };
@@ -638,8 +746,8 @@
 
         this.effects.push({
           type: 'ring',
-          x,
-          y,
+          x: px,
+          y: py,
           startR: 6,
           endR: preset.level > 1 ? 48 : 34,
           color: preset.accent || def.color,
@@ -647,9 +755,14 @@
           maxLife: preset.level > 1 ? 0.48 : 0.35
         });
 
-        if (preset.level > 1) {
-          this.spawnBurstParticles(x, y - 10, '#f4d88c', 12, 65);
-          this.addFloatingText(x, y - 22, `${preset.name} erguida`, '#e4cb8d', true);
+        if (spot) {
+          const sDef = TD.getTerrainSpotDef ? TD.getTerrainSpotDef(spot.type) : null;
+          if (sDef) {
+            this.addFloatingText(px, py - 32, `${sDef.name}: ${sDef.shortLabel}`, sDef.color, true);
+          }
+        } else if (preset.level > 1) {
+          this.spawnBurstParticles(px, py - 10, '#f4d88c', 12, 65);
+          this.addFloatingText(px, py - 22, `${preset.name} erguida`, '#e4cb8d', true);
         }
 
         if (tower.type === 'shrine') {
@@ -727,7 +840,12 @@
       const st = overrideStats || this.getTowerStats(tower);
       const pen = tower.debuff && tower.debuff.rangePenalty ? tower.debuff.rangePenalty : 0;
       const relicRange = (this.relicBonuses && this.relicBonuses.rangeBonusTypes && this.relicBonuses.rangeBonusTypes[tower.type]) || 0;
-      const mult = Math.max(0.35, (1 + (tower.auraRangeBonus || 0) + relicRange) * (1 - pen));
+      let terrainRange = 0;
+      if (tower.terrainSpot === 'high_ground') {
+        const sDef = TD.getTerrainSpotDef ? TD.getTerrainSpotDef('high_ground') : null;
+        terrainRange = (sDef && sDef.rangeBonus) || 0.15;
+      }
+      const mult = Math.max(0.35, (1 + (tower.auraRangeBonus || 0) + relicRange + terrainRange) * (1 - pen));
       return Math.round(st.range * mult);
     }
 
@@ -751,7 +869,15 @@
       const st = this.getTowerStats(tower);
       const vow = this.goldenVowTimer > 0 ? 0.4 : 0;
       const pen = tower.debuff && tower.debuff.damagePenalty ? tower.debuff.damagePenalty : 0;
-      const mult = Math.max(0.25, (1 + (tower.auraDamageBonus || 0) + vow) * (1 - pen));
+      const mod = this.getDailyModifier();
+      const dailyDmg = (mod && mod.towerDamageBonus) || 0;
+      let terrainDmg = 0;
+      if (tower.terrainSpot === 'ancient_altar') {
+        const sDef = TD.getTerrainSpotDef ? TD.getTerrainSpotDef('ancient_altar') : null;
+        const isMagic = sDef && Array.isArray(sDef.magicTypes) ? sDef.magicTypes.includes(tower.type) : (tower.type === 'arcane' || tower.type === 'frost' || tower.type === 'shrine');
+        terrainDmg = isMagic ? ((sDef && sDef.magicDamageBonus) || 0.15) : ((sDef && sDef.otherDamageBonus) || 0.08);
+      }
+      const mult = Math.max(0.25, (1 + (tower.auraDamageBonus || 0) + vow + terrainDmg + dailyDmg) * (1 - pen));
       return Math.round(st.damage * mult);
     }
 
@@ -759,7 +885,9 @@
       const st = this.getTowerStats(tower);
       const vow = this.goldenVowTimer > 0 ? 0.65 : 0;
       const pen = tower.debuff && tower.debuff.ratePenalty ? tower.debuff.ratePenalty : 0;
-      const mult = Math.max(0.25, (1 + (tower.auraRateBonus || 0) + vow) * (1 - pen));
+      const mod = this.getDailyModifier();
+      const dailyRate = (mod && mod.towerRateBonus) || 0;
+      const mult = Math.max(0.25, (1 + (tower.auraRateBonus || 0) + vow + dailyRate) * (1 - pen));
       return st.fireRate * mult;
     }
 
@@ -770,20 +898,20 @@
 
       let cost = 0;
       if (t.level === 1) {
-        cost = this.getUpgradeCost(def.levels[2].cost);
+        cost = this.getUpgradeCost(def.levels[2].cost, t);
         if (!this.hasEnoughRunes(cost)) return false;
         this.spendRunes(cost);
         t.invested += this.isInfiniteRunes() ? 0 : cost;
         t.level = 2;
       } else if (t.level === 2 && (branchChoice === 'A' || branchChoice === 'B')) {
-        cost = this.getUpgradeCost(def.branches[branchChoice].cost);
+        cost = this.getUpgradeCost(def.branches[branchChoice].cost, t);
         if (!this.hasEnoughRunes(cost)) return false;
         this.spendRunes(cost);
         t.invested += this.isInfiniteRunes() ? 0 : cost;
         t.level = 3;
         t.branch = branchChoice;
       } else if (t.level === 3 && t.branch) {
-        cost = this.getUpgradeCost(def.branches[t.branch].level4.cost);
+        cost = this.getUpgradeCost(def.branches[t.branch].level4.cost, t);
         if (!this.hasEnoughRunes(cost)) return false;
         this.spendRunes(cost);
         t.invested += this.isInfiniteRunes() ? 0 : cost;
@@ -949,7 +1077,8 @@
       const st = this.abilities[abilityId];
       if (!def || !st || !st.unlocked || st.cooldown > 0) return;
 
-      const cdReduction = (this.relicBonuses && this.relicBonuses.abilityCooldownReduction) || 0;
+      const dailyMod = this.getDailyModifier();
+      const cdReduction = Math.min(0.65, ((this.relicBonuses && this.relicBonuses.abilityCooldownReduction) || 0) + ((dailyMod && dailyMod.abilityCdReduction) || 0));
       st.cooldown = Math.max(4, Math.round(def.cooldown * (1 - cdReduction) * 10) / 10);
       this.targetingAbilityId = null;
       TD.audio.play('ability');
@@ -980,7 +1109,7 @@
 
         for (const e of this.enemies) {
           if (Math.hypot(e.x - x, e.y - y) <= def.radius + e.radius) {
-            this.damageEnemy(e, totalDmg, { armorPierce: 0.7, burnDps: 24, stunDur: def.stunDur }, null);
+            this.damageEnemy(e, totalDmg, { armorPierce: 0.7, burnDps: 24, stunDur: def.stunDur, sourceTag: 'ability' }, null);
           }
         }
         this.addFloatingText(x, y - 24, 'ESTRELAS NEGRAS', '#e07b42', true);
@@ -991,8 +1120,8 @@
           e.revealed = true;
           e.revealTimer = 6.0;
           this.applySlow(e, def.slowPct, def.duration);
-          this.applyFrost(e, 65);
-          this.damageEnemy(e, dmg, { armorPierce: 0.8 }, null);
+          this.applyFrost(e, 65, null, 'ability');
+          this.damageEnemy(e, dmg, { armorPierce: 0.8, sourceTag: 'ability' }, null);
         }
         this.addFloatingText(480, 120, 'INVERNO DE VESPERIA', '#9acbe0', true);
       } else if (abilityId === 'golden_vow') {
@@ -1075,6 +1204,11 @@
     callNextWave() {
       if (!this.canCallNextWave()) return;
 
+      // Salva checkpoint automático antes de iniciar a onda (preserva construções/upgrades feitos no intervalo)
+      if (!this.waveActive) {
+        this.saveBattleCheckpoint();
+      }
+
       // Bônus de Runas por chamar antecipadamente
       let earlyBonus = 0;
       if (this.waveActive && this.enemies.length > 0) {
@@ -1100,11 +1234,14 @@
       let cursor = 0.2;
       const nonBoss = waveGroups.filter((g) => !g.isBoss);
       const bosses = waveGroups.filter((g) => g.isBoss);
+      const dailyMod = this.getDailyModifier();
+      const extraMult = (dailyMod && dailyMod.extraEnemyMult) || 1.0;
 
       let maxNonBossTime = 0;
       for (const g of nonBoss) {
         const start = cursor + (g.delay || 0);
-        for (let i = 0; i < g.count; i++) {
+        const count = Math.max(1, Math.round(g.count * extraMult));
+        for (let i = 0; i < count; i++) {
           const spawnTime = start + i * g.interval;
           maxNonBossTime = Math.max(maxNonBossTime, spawnTime);
           this.spawnQueue.push({
@@ -1175,7 +1312,10 @@
       const lateStageMult = !isBoss && totalWaves > 5 && this.waveIndex > 5 && endlessExtra === 0
         ? 1 + (this.waveIndex - 5) * 0.08
         : 1.0;
-      const hpScale = (isBoss ? 1.0 : this.stage.hpScale * lateStageMult) * endlessMult * ((this.oathMods && this.oathMods.enemyHpMult) || 1.0);
+      const dailyMod = this.getDailyModifier();
+      const dailyHpMult = (dailyMod && dailyMod.enemyHpMult) || 1.0;
+      const dailySpdMult = (dailyMod && dailyMod.enemySpeedMult) || 1.0;
+      const hpScale = (isBoss ? 1.0 : this.stage.hpScale * lateStageMult) * endlessMult * ((this.oathMods && this.oathMods.enemyHpMult) || 1.0) * dailyHpMult;
       const maxHp = Math.round(base.hp * hpScale);
       const pos = this.samplePath(pathIndex, startDist);
 
@@ -1200,7 +1340,7 @@
         hp: maxHp,
         maxHp,
         shield: 0,
-        speed: base.speed * (endlessExtra > 0 ? 1 + endlessExtra * 0.03 : 1),
+        speed: base.speed * (endlessExtra > 0 ? 1 + endlessExtra * 0.03 : 1) * dailySpdMult,
         baseSpeed: base.speed,
         armor: base.armor || 0,
         armorBreak: 0,
@@ -1388,13 +1528,18 @@
         shrine.rallyPoint = { x: rally.x, y: rally.y };
       }
 
+      const altarMult = shrine.terrainSpot === 'ancient_altar' ? 1.15 : 1.0;
+      const dailyMod = this.getDailyModifier();
+      const dailyMult = 1 + ((dailyMod && dailyMod.towerDamageBonus) || 0);
+      const summonDmgEff = Math.round((st.summonDmg || 0) * altarMult * dailyMult);
+
       const existing = this.summons.filter((u) => u.towerId === shrine.id);
       // Atualiza stats dos existentes
       for (const u of existing) {
         const hpRatio = u.hp / Math.max(1, u.maxHp);
         u.maxHp = st.summonHp;
         u.hp = Math.max(20, Math.round(u.maxHp * hpRatio));
-        u.damage = st.summonDmg;
+        u.damage = summonDmgEff;
         u.armor = st.summonArmor || 0;
         u.elite = shrine.branch === 'B' && shrine.level >= 3;
       }
@@ -1412,7 +1557,7 @@
           y: rally.y + oy,
           hp: st.summonHp,
           maxHp: st.summonHp,
-          damage: st.summonDmg,
+          damage: summonDmgEff,
           armor: st.summonArmor || 0,
           elite: shrine.branch === 'B' && shrine.level >= 3,
           facing: 1,
@@ -1733,7 +1878,7 @@
           }
         }
 
-        // Movimentação ao longo do caminho fixo
+        // Movimentação ao longo do caminho fixo (bloqueável por Espíritos do Santuário)
         const blocked =
           e.blockedBy &&
           !e.blockedBy.removed &&
@@ -1980,6 +2125,9 @@
           this.triggerElementalReaction('conductivity', curr, tower);
         }
         const hitDmg = isFrosted ? Math.round(currDmg * 1.25) : currDmg;
+        if (isFrosted) {
+          this.damageByReaction.conductivity = (this.damageByReaction.conductivity || 0) + Math.max(0, hitDmg - currDmg);
+        }
         this.damageEnemy(curr, hitDmg, { armorPierce: st.armorPierce || 0.9, stunDur: st.stunDur || 0 }, tower);
         currDmg = Math.round(currDmg * 0.86);
 
@@ -2140,12 +2288,37 @@
 
       // Acerto em alvo único
       if (p.target && p.target.hp > 0) {
-        this.damageEnemy(p.target, p.damage, st, p.ownerTower);
+        const hitOpts = p.sourceTag ? Object.assign({}, st, { sourceTag: p.sourceTag }) : st;
+        if (st.slowPct) {
+          this.applySlow(p.target, st.slowPct, 2.2);
+        }
+        if (st.frostBuild) {
+          this.applyFrost(p.target, st.frostBuild, p.ownerTower, p.sourceTag || null);
+        }
+        this.damageEnemy(p.target, p.damage, hitOpts, p.ownerTower);
+      }
+    }
+
+    creditDamage(amount, ownerTower = null, sourceTag = null) {
+      if (!amount || amount <= 0) return;
+      this.totalDamageDealt += amount;
+      if (ownerTower) {
+        ownerTower.totalDamage = (ownerTower.totalDamage || 0) + amount;
+        if (this.damageByTowerType && ownerTower.type) {
+          this.damageByTowerType[ownerTower.type] = (this.damageByTowerType[ownerTower.type] || 0) + amount;
+        }
+      } else if (sourceTag === 'ability') {
+        if (this.damageByTowerType) {
+          this.damageByTowerType.ability = (this.damageByTowerType.ability || 0) + amount;
+        }
       }
     }
 
     damageEnemy(e, rawDamage, opts = {}, ownerTower = null) {
       if (!e || e.hp <= 0) return;
+      const sourceTag = opts.sourceTag || null;
+      const dailyMod = this.getDailyModifier();
+      const critBleedMult = 1 + ((dailyMod && dailyMod.critBleedBonus) || 0);
 
       let dmg = rawDamage;
       let isCrit = false;
@@ -2162,7 +2335,7 @@
 
       // Crítico
       if (opts.critChance && Math.random() < opts.critChance) {
-        dmg *= opts.critMult || 2.2;
+        dmg *= (opts.critMult || 2.2) * critBleedMult;
         isCrit = true;
       }
 
@@ -2174,7 +2347,9 @@
       // Reação Elemental: ESTILHAÇAR (Geada/Congelado + Balista ou Morteiro)
       const isHeavyImpact = ownerTower && (ownerTower.type === 'ballista' || ownerTower.type === 'mortar') && !opts.silent;
       if (isHeavyImpact && (e.frostTimer > 0 || e.freezeTimer > 0) && this.canTriggerReaction(e, 'shatter')) {
+        const preShatter = dmg;
         dmg *= 1.35;
+        this.damageByReaction.shatter = (this.damageByReaction.shatter || 0) + Math.max(0, dmg - preShatter);
         this.triggerElementalReaction('shatter', e, ownerTower, dmg);
       }
 
@@ -2207,8 +2382,7 @@
       const actualHpLoss = Math.min(e.hp, dmg);
       e.hp -= dmg;
       const credited = Math.max(0, (preHitTotal - dmg) + actualHpLoss);
-      this.totalDamageDealt += credited;
-      if (ownerTower) ownerTower.totalDamage = (ownerTower.totalDamage || 0) + credited;
+      this.creditDamage(credited, ownerTower, sourceTag);
       if (!opts.silent) {
         e.hitFlash = 1;
       }
@@ -2230,7 +2404,7 @@
         if (ownerTower) e.burnOwner = ownerTower;
         // Reação Elemental: CHOQUE TÉRMICO (Queimadura sobre Geada)
         if ((e.frostTimer > 0 || e.freezeTimer > 0 || e.frostMeter >= 30) && this.canTriggerReaction(e, 'thermal_shock')) {
-          this.triggerElementalReaction('thermal_shock', e, ownerTower);
+          this.triggerElementalReaction('thermal_shock', e, ownerTower, 0, sourceTag);
         }
       }
 
@@ -2244,7 +2418,7 @@
         // Reação Elemental: SANGUE CORRUPTO (Podridão sobre alvo já sangrando)
         if (!e.bleedImmune && e.bleedMeter >= 25 && this.canTriggerReaction(e, 'corrupt_blood')) {
           e.bleedMeter += 18;
-          this.triggerElementalReaction('corrupt_blood', e, ownerTower);
+          this.triggerElementalReaction('corrupt_blood', e, ownerTower, 0, sourceTag);
         }
       }
 
@@ -2254,20 +2428,26 @@
         const build = opts.bleedBuild * (1 - e.bleedResist) * (isRotted ? 1.45 : 1.0);
         e.bleedMeter += build;
         if (isRotted && this.canTriggerReaction(e, 'corrupt_blood')) {
-          this.triggerElementalReaction('corrupt_blood', e, ownerTower);
+          this.triggerElementalReaction('corrupt_blood', e, ownerTower, 0, sourceTag);
         }
         if (e.bleedMeter >= 100) {
           e.bleedMeter = 0;
           const pct = opts.bleedPct || 0.18;
-          let bleedDmg = Math.round(e.isBoss ? Math.min(e.maxHp * 0.075, e.maxHp * pct) : e.maxHp * pct);
-          if (isRotted) bleedDmg = Math.round(bleedDmg * 1.25);
+          let bleedDmg = Math.round((e.isBoss ? Math.min(e.maxHp * 0.075, e.maxHp * pct) : e.maxHp * pct) * critBleedMult);
+          let corruptBonus = 0;
+          if (isRotted) {
+            corruptBonus = Math.round(bleedDmg * 0.25);
+            bleedDmg += corruptBonus;
+          }
           if (e.bleedMaxDmg && bleedDmg > e.bleedMaxDmg) {
             bleedDmg = e.bleedMaxDmg;
           }
           const bleedCred = Math.min(e.hp, bleedDmg);
           e.hp -= bleedDmg;
-          this.totalDamageDealt += bleedCred;
-          if (ownerTower) ownerTower.totalDamage = (ownerTower.totalDamage || 0) + bleedCred;
+          this.creditDamage(bleedCred, ownerTower, sourceTag);
+          if (corruptBonus > 0) {
+            this.damageByReaction.corrupt_blood = (this.damageByReaction.corrupt_blood || 0) + Math.min(bleedCred, corruptBonus);
+          }
           TD.audio.play('bleed_proc');
           this.addFloatingText(e.x, e.y - e.radius - 14, `HEMORRAGIA -${bleedDmg}`, '#fb7185', true);
           this.effects.push({
@@ -2287,8 +2467,7 @@
                 const splashDmg = Math.round(bleedDmg * 0.45);
                 const sCred = Math.min(other.hp, splashDmg);
                 other.hp -= splashDmg;
-                this.totalDamageDealt += sCred;
-                if (ownerTower) ownerTower.totalDamage = (ownerTower.totalDamage || 0) + sCred;
+                this.creditDamage(sCred, ownerTower, sourceTag);
               }
             }
           }
@@ -2302,7 +2481,7 @@
 
       // Morte do inimigo
       if (e.hp <= 0) {
-        this.handleEnemyDeath(e, ownerTower);
+        this.handleEnemyDeath(e, ownerTower, sourceTag);
       }
     }
 
@@ -2313,11 +2492,11 @@
       e.slowTimer = Math.max(e.slowTimer, dur);
     }
 
-    applyFrost(e, build, ownerTower = null) {
+    applyFrost(e, build, ownerTower = null, sourceTag = null) {
       if (e.hp <= 0) return;
       // Reação Elemental: CHOQUE TÉRMICO (Geada sobre Queimadura)
       if (e.burnTimer > 0 && this.canTriggerReaction(e, 'thermal_shock')) {
-        this.triggerElementalReaction('thermal_shock', e, ownerTower);
+        this.triggerElementalReaction('thermal_shock', e, ownerTower, 0, sourceTag);
       }
       e.frostMeter += build * (1 - e.slowResist * 0.5);
       if (e.frostMeter >= 100) {
@@ -2326,12 +2505,11 @@
         const burst = Math.round(e.isBoss ? Math.min(260, e.maxHp * 0.07) : e.maxHp * 0.12);
         const fCred = Math.min(e.hp, burst);
         e.hp -= burst;
-        this.totalDamageDealt += fCred;
-        if (ownerTower) ownerTower.totalDamage = (ownerTower.totalDamage || 0) + fCred;
+        this.creditDamage(fCred, ownerTower, sourceTag);
         TD.audio.play('frost_proc');
         this.addFloatingText(e.x, e.y - e.radius - 14, `GEADA -${burst}`, '#7dd3fc', true);
         if (e.hp <= 0) {
-          this.handleEnemyDeath(e, ownerTower);
+          this.handleEnemyDeath(e, ownerTower, sourceTag);
         }
       }
     }
@@ -2344,10 +2522,14 @@
       return (this.elapsed - last) >= 2.2;
     }
 
-    triggerElementalReaction(kind, e, ownerTower = null, refDmg = 0) {
+    triggerElementalReaction(kind, e, ownerTower = null, refDmg = 0, sourceTag = null) {
       if (!e || e.hp <= 0) return;
       if (!e.reactionCd) e.reactionCd = {};
       e.reactionCd[kind] = this.elapsed;
+
+      if (this.reactionCounts) {
+        this.reactionCounts[kind] = (this.reactionCounts[kind] || 0) + 1;
+      }
 
       if (TD.storage && TD.storage.recordReaction) {
         TD.storage.recordReaction(kind);
@@ -2374,9 +2556,9 @@
           if (other !== e && other.hp > 0 && Math.hypot(other.x - e.x, other.y - e.y) <= 58 + other.radius) {
             const cred = Math.min(other.hp, shardDmg);
             other.hp -= shardDmg;
-            this.totalDamageDealt += cred;
-            if (ownerTower) ownerTower.totalDamage = (ownerTower.totalDamage || 0) + cred;
-            if (other.hp <= 0) this.handleEnemyDeath(other, ownerTower);
+            this.creditDamage(cred, ownerTower, sourceTag);
+            this.damageByReaction.shatter = (this.damageByReaction.shatter || 0) + cred;
+            if (other.hp <= 0) this.handleEnemyDeath(other, ownerTower, sourceTag);
           }
         }
       } else if (kind === 'thermal_shock') {
@@ -2385,8 +2567,8 @@
         const burst = Math.max(20, Math.round(Math.min(e.maxHp * 0.06, 220)));
         const cred = Math.min(e.hp, burst);
         e.hp -= burst;
-        this.totalDamageDealt += cred;
-        if (ownerTower) ownerTower.totalDamage = (ownerTower.totalDamage || 0) + cred;
+        this.creditDamage(cred, ownerTower, sourceTag);
+        this.damageByReaction.thermal_shock = (this.damageByReaction.thermal_shock || 0) + cred;
         this.effects.push({
           type: 'ring',
           x: e.x,
@@ -2401,7 +2583,7 @@
         });
         this.spawnBurstParticles(e.x, e.y - 10, '#fed7aa', 9, 64);
         this.addFloatingText(e.x, e.y - e.radius - 20, 'CHOQUE TÉRMICO!', '#fb923c', true);
-        if (e.hp <= 0) this.handleEnemyDeath(e, ownerTower);
+        if (e.hp <= 0) this.handleEnemyDeath(e, ownerTower, sourceTag);
       } else if (kind === 'corrupt_blood') {
         this.effects.push({
           type: 'ring',
@@ -2598,7 +2780,7 @@
       this.showBanner('FASE II DESPERTADA', p2.banner || boss.name, 'crimson', 2.4);
     }
 
-    handleEnemyDeath(e, ownerTower) {
+    handleEnemyDeath(e, ownerTower, sourceTag = null) {
       // Esqueleto Reanimado: revive 1x se não estiver sob Podridão ou Queimadura
       if (e.canRevive && !e.revivedOnce && e.rotTimer <= 0 && e.burnTimer <= 0) {
         e.revivedOnce = true;
@@ -2639,7 +2821,8 @@
         }
       }
 
-      const mult = (this.doubleRunesTimer > 0 ? 2 : 1) * (1 + ((this.relicBonuses && this.relicBonuses.killRuneBonus) || 0));
+      const dailyMod = this.getDailyModifier();
+      const mult = (this.doubleRunesTimer > 0 ? 2 : 1) * (1 + ((this.relicBonuses && this.relicBonuses.killRuneBonus) || 0) + ((dailyMod && dailyMod.killRuneBonus) || 0));
       const gain = Math.round(e.reward * mult);
       this.addRunes(gain, e.x, e.y - 8);
       this.kills += 1;
@@ -2686,6 +2869,7 @@
       if (this.endlessMode) {
         TD.storage.recordEndlessWave(this.stage.id, this.waveIndex);
         TD.storage.evaluateAchievements();
+        this.saveBattleCheckpoint();
         this.intermissionTimer = this.autoWave ? 1.5 : 10.0;
         this.emitChange();
         return;
@@ -2697,9 +2881,22 @@
         this.gameOver = true;
         const lifeRatio = this.lives / Math.max(1, this.maxLives);
         const stars = lifeRatio >= 0.9 ? 3 : lifeRatio >= 0.5 ? 2 : 1;
-        if (!this.stage.isBossRush) {
+        if (!this.stage.isBossRush && !this.dailyTrial) {
           TD.storage.recordStageWin(this.stage.id, stars, this.activeOathIds);
         }
+        if (this.dailyTrial && TD.storage.recordDailyResult) {
+          TD.storage.recordDailyResult(this.dailyTrial.dateKey, {
+            won: true,
+            stars,
+            wave: this.waveIndex,
+            lives: this.lives,
+            maxLives: this.maxLives,
+            kills: this.kills,
+            totalDamage: Math.round(this.totalDamageDealt),
+            modifierId: this.dailyTrial.modifier ? this.dailyTrial.modifier.id : null
+          });
+        }
+        if (TD.storage.clearCheckpoint) TD.storage.clearCheckpoint();
         TD.storage.addKills(this.kills);
         TD.storage.evaluateAchievements({
           victory: true,
@@ -2719,10 +2916,13 @@
             wave: this.waveIndex,
             totalDamage: Math.round(this.totalDamageDealt),
             mvpTowers: this.getMvpTowers(3),
+            damageReport: this.buildDamageReport(),
+            dailyTrial: this.dailyTrial,
             activeOaths: this.oathMods ? this.oathMods.list : []
           });
         }
       } else {
+        this.saveBattleCheckpoint();
         this.intermissionTimer = this.autoWave ? 1.5 : 12.0;
       }
 
@@ -2734,6 +2934,7 @@
       this.gameOver = false;
       this.paused = false;
       this.intermissionTimer = 8.0;
+      this.saveBattleCheckpoint();
       this.showBanner('NOVO JOGO+ INFINITO', 'Hordas e Lordes sem fim!', 'gold', 2.4);
       this.emitChange();
     }
@@ -2742,9 +2943,22 @@
       this.gameOver = true;
       TD.audio.play('defeat');
       if (TD.music) TD.music.setBossIntensity(false);
+      if (TD.storage.clearCheckpoint) TD.storage.clearCheckpoint();
       TD.storage.addKills(this.kills);
       if (this.stage && this.stage.isBossRush) {
         TD.storage.recordBossRushProgress(Math.max(0, this.waveIndex - 1), false);
+      }
+      if (this.dailyTrial && TD.storage.recordDailyResult) {
+        TD.storage.recordDailyResult(this.dailyTrial.dateKey, {
+          won: false,
+          stars: 0,
+          wave: this.waveIndex,
+          lives: 0,
+          maxLives: this.maxLives,
+          kills: this.kills,
+          totalDamage: Math.round(this.totalDamageDealt),
+          modifierId: this.dailyTrial.modifier ? this.dailyTrial.modifier.id : null
+        });
       }
       if (this.endlessMode) {
         TD.storage.recordEndlessWave(this.stage.id, Math.max(this.stage.waves.length, this.waveIndex - 1));
@@ -2763,10 +2977,204 @@
           endless: this.endlessMode,
           totalDamage: Math.round(this.totalDamageDealt),
           mvpTowers: this.getMvpTowers(3),
+          damageReport: this.buildDamageReport(),
+          dailyTrial: this.dailyTrial,
           activeOaths: this.oathMods ? this.oathMods.list : []
         });
       }
       this.emitChange();
+    }
+
+    /* ==================== RELATÓRIO DE DANO PÓS-BATALHA ==================== */
+    buildDamageReport() {
+      const sourceMeta = {
+        crossbow: { name: 'Besta da Vigília', color: '#d4af5a' },
+        mortar:   { name: 'Morteiro de Cinzas', color: '#f97316' },
+        ballista: { name: 'Balista Caça-Dragões', color: '#60a5fa' },
+        frost:    { name: 'Obelisco da Geada', color: '#38bdf8' },
+        arcane:   { name: 'Altar Arcano', color: '#a78bfa' },
+        shrine:   { name: 'Santuário da Graça', color: '#facc15' },
+        ability:  { name: 'Encantamentos', color: '#fb7185' }
+      };
+      const bySource = Object.keys(this.damageByTowerType || {})
+        .map((key) => ({
+          id: key,
+          name: (sourceMeta[key] && sourceMeta[key].name) || key,
+          color: (sourceMeta[key] && sourceMeta[key].color) || '#c8a962',
+          damage: Math.round(this.damageByTowerType[key] || 0)
+        }))
+        .filter((x) => x.damage > 0)
+        .sort((a, b) => b.damage - a.damage);
+
+      const byReaction = (TD.REACTIONS || []).map((r) => ({
+        id: r.id,
+        name: r.name,
+        icon: r.icon,
+        color: r.color,
+        count: (this.reactionCounts && this.reactionCounts[r.id]) || 0,
+        damage: Math.round((this.damageByReaction && this.damageByReaction[r.id]) || 0)
+      })).filter((x) => x.count > 0 || x.damage > 0)
+        .sort((a, b) => b.damage - a.damage || b.count - a.count);
+
+      return { bySource, byReaction };
+    }
+
+    /* ==================== CHECKPOINT AUTOMÁTICO ==================== */
+    buildCheckpointSnapshot() {
+      if (!this.stage || this.gameOver) return null;
+      return {
+        version: 1,
+        savedAt: Date.now(),
+        stageId: this.stage.id,
+        stageRoman: this.stage.roman,
+        stageName: this.stage.name,
+        isBossRush: !!this.stage.isBossRush,
+        endlessMode: !!this.endlessMode,
+        dailyTrial: this.dailyTrial ? {
+          dateKey: this.dailyTrial.dateKey,
+          dateLabel: this.dailyTrial.dateLabel,
+          stageId: this.dailyTrial.stageId,
+          modifierId: this.dailyTrial.modifier ? this.dailyTrial.modifier.id : null,
+          oathIds: [...(this.dailyTrial.oathIds || [])]
+        } : null,
+        waveIndex: this.waveIndex,
+        totalWaves: this.stage.waves.length,
+        runes: Math.round(this.runes),
+        lives: this.lives,
+        maxLives: this.maxLives,
+        kills: this.kills,
+        totalRunesEarned: Math.round(this.totalRunesEarned),
+        totalDamageDealt: Math.round(this.totalDamageDealt),
+        damageByTowerType: Object.assign({}, this.damageByTowerType),
+        damageByReaction: Object.assign({}, this.damageByReaction),
+        reactionCounts: Object.assign({}, this.reactionCounts),
+        retiredTowers: (this.retiredTowers || []).slice(0, 20),
+        equippedRelicIds: [...(this.equippedRelicIds || [])],
+        activeOathIds: [...(this.activeOathIds || [])],
+        abilities: Object.keys(this.abilities || {}).reduce((acc, k) => {
+          acc[k] = {
+            unlocked: !!this.abilities[k].unlocked,
+            cooldown: Math.round(this.abilities[k].cooldown || 0)
+          };
+          return acc;
+        }, {}),
+        towers: this.towers.map((t) => ({
+          type: t.type,
+          x: t.x,
+          y: t.y,
+          level: t.level,
+          branch: t.branch,
+          invested: t.invested,
+          targetMode: t.targetMode,
+          kills: t.kills || 0,
+          totalDamage: Math.round(t.totalDamage || 0),
+          rallyPoint: t.rallyPoint ? { x: t.rallyPoint.x, y: t.rallyPoint.y } : null,
+          terrainSpot: t.terrainSpot || null
+        }))
+      };
+    }
+
+    saveBattleCheckpoint() {
+      if (!TD.storage || !TD.storage.saveCheckpoint) return;
+      if (!this.stage || this.gameOver) return;
+      const snap = this.buildCheckpointSnapshot();
+      if (snap) TD.storage.saveCheckpoint(snap);
+    }
+
+    loadFromCheckpoint(snap) {
+      if (!snap || !snap.stageId) return false;
+      let dailyObj = null;
+      if (snap.dailyTrial) {
+        const mod = (TD.DAILY_MODIFIERS || []).find((m) => m.id === snap.dailyTrial.modifierId) || (TD.DAILY_MODIFIERS && TD.DAILY_MODIFIERS[0]);
+        const oaths = (snap.dailyTrial.oathIds || []).map((id) => TD.getOathById && TD.getOathById(id)).filter(Boolean);
+        const st = TD.STAGES.find((s) => s.id === snap.dailyTrial.stageId) || TD.STAGES[0];
+        dailyObj = {
+          dateKey: snap.dailyTrial.dateKey,
+          dateLabel: snap.dailyTrial.dateLabel,
+          stageId: snap.dailyTrial.stageId,
+          stage: st,
+          modifier: mod,
+          oathIds: snap.dailyTrial.oathIds || [],
+          oaths
+        };
+      }
+
+      this.loadStage(snap.stageId, !!snap.endlessMode, {
+        fromCheckpoint: true,
+        dailyTrial: dailyObj,
+        equippedRelicIds: snap.equippedRelicIds,
+        activeOathIds: snap.activeOathIds
+      });
+
+      this.waveIndex = Math.max(0, snap.waveIndex || 0);
+      this.waveActive = false;
+      this.intermissionTimer = 0;
+      this.runes = Math.round(snap.runes || 0);
+      this.maxLives = Math.max(1, snap.maxLives || this.maxLives);
+      this.lives = Math.max(1, Math.min(this.maxLives, snap.lives || this.maxLives));
+      this.kills = snap.kills || 0;
+      this.totalRunesEarned = snap.totalRunesEarned || 0;
+      this.totalDamageDealt = snap.totalDamageDealt || 0;
+      if (snap.damageByTowerType) {
+        for (const k of Object.keys(this.damageByTowerType)) {
+          if (Number.isFinite(snap.damageByTowerType[k])) {
+            this.damageByTowerType[k] = snap.damageByTowerType[k];
+          }
+        }
+      }
+      if (snap.damageByReaction) Object.assign(this.damageByReaction, snap.damageByReaction);
+      if (snap.reactionCounts) Object.assign(this.reactionCounts, snap.reactionCounts);
+      this.retiredTowers = Array.isArray(snap.retiredTowers) ? [...snap.retiredTowers] : [];
+
+      if (snap.abilities) {
+        for (const ab of TD.ABILITIES) {
+          if (snap.abilities[ab.id]) {
+            this.abilities[ab.id].unlocked = !!snap.abilities[ab.id].unlocked;
+            this.abilities[ab.id].cooldown = snap.abilities[ab.id].cooldown || 0;
+          }
+        }
+      }
+
+      this.towers = [];
+      this.summons = [];
+      if (Array.isArray(snap.towers)) {
+        for (const td of snap.towers) {
+          const tower = {
+            id: this.nextId++,
+            type: td.type,
+            x: td.x,
+            y: td.y,
+            level: td.level || 1,
+            branch: td.branch || null,
+            invested: td.invested || 0,
+            targetMode: td.targetMode || 'first',
+            cooldown: 0,
+            runeTimer: 3.0,
+            angle: 0,
+            recoil: 0,
+            muzzleFlash: 0,
+            bossTargetAlpha: 0,
+            kills: td.kills || 0,
+            totalDamage: td.totalDamage || 0,
+            buffed: false,
+            auraDamageBonus: 0,
+            auraRateBonus: 0,
+            auraRangeBonus: 0,
+            rallyPoint: td.rallyPoint ? { x: td.rallyPoint.x, y: td.rallyPoint.y } : null,
+            terrainSpot: td.terrainSpot || null,
+            debuff: null,
+            summonRespawn: 0
+          };
+          this.towers.push(tower);
+          if (tower.type === 'shrine') {
+            this.syncShrineSummons(tower);
+          }
+        }
+      }
+
+      this.showBanner('PARTIDA RESTAURADA', `Onda ${this.waveIndex + 1} pronta para invocação`, 'gold', 2.4);
+      this.emitChange();
+      return true;
     }
 
     getMvpTowers(limit = 3) {
@@ -2793,11 +3201,14 @@
     /* ==================== UTILITÁRIOS ==================== */
     addRunes(amount, x, y) {
       if (this.isInfiniteRunes()) return;
-      this.runes += amount;
-      this.totalRunesEarned += amount;
+      const gain = Math.round(Number(amount) || 0);
+      if (gain === 0) return;
+      this.runes = Math.max(0, Math.round(this.runes + gain));
+      this.totalRunesEarned += gain;
       if (x !== undefined && y !== undefined) {
-        this.addFloatingText(x, y, `+${amount} ◈`, '#f4d88c', false);
+        this.addFloatingText(x, y, `+${gain} ◈`, '#f4d88c', false);
       }
+      this.emitChange();
     }
 
     addFloatingText(x, y, text, color = '#fff', bold = false, important = false) {

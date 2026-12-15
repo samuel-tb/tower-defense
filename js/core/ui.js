@@ -30,6 +30,8 @@
     let lastSelectedTowerId = null;
     let lastPlacingTowerId = null;
     let lastInspectedEnemyId = null;
+    let lastInspectorUpgradeKey = null;
+    let lastDailyResultForShare = null;
     let pendingConfirmCallback = null;
     let confirmWasPaused = false;
     let wavePopoverOpen = false;
@@ -47,7 +49,7 @@
     };
 
     const isAnyModalOpen = () => {
-      const ids = ['modal-codex', 'modal-help', 'modal-lore', 'modal-reset-save', 'modal-altar', 'modal-settings', 'modal-confirm-action', 'modal-achievements'];
+      const ids = ['modal-codex', 'modal-help', 'modal-lore', 'modal-reset-save', 'modal-altar', 'modal-settings', 'modal-confirm-action', 'modal-achievements', 'modal-daily'];
       return ids.some((id) => $(id) && !$(id).classList.contains('hidden'));
     };
 
@@ -396,6 +398,69 @@
         <span>Feitos <strong>${achCount} / ${totalAch}</strong></span>
         <span>Almas <strong>${kills.toLocaleString('pt-BR')}</strong></span>
       `;
+      renderResumeControls();
+    }
+
+    function renderResumeControls() {
+      const snap = TD.storage && TD.storage.loadCheckpoint ? TD.storage.loadCheckpoint() : null;
+      const titleBtn = $('btn-title-resume');
+      const titleLbl = $('btn-title-resume-label');
+      const banner = $('stages-resume-banner');
+
+      if (!snap) {
+        if (titleBtn) titleBtn.classList.add('hidden');
+        if (banner) {
+          banner.classList.add('hidden');
+          banner.innerHTML = '';
+        }
+        return;
+      }
+
+      const modeTag = snap.dailyTrial
+        ? `Provação Diária (${snap.dailyTrial.dateLabel})`
+        : snap.isBossRush
+          ? 'Corte dos Senhores'
+          : snap.endlessMode
+            ? `NG+ Infinito • Reino ${snap.stageRoman || snap.stageId}`
+            : `Reino ${snap.stageRoman || snap.stageId}`;
+      const waveStr = snap.endlessMode
+        ? `Onda ${snap.waveIndex + 1} (NG+)`
+        : `Onda ${Math.min(snap.waveIndex + 1, snap.totalWaves || 5)} / ${snap.totalWaves || 5}`;
+
+      if (titleBtn && titleLbl) {
+        titleLbl.textContent = `Continuar Partida (${snap.stageName} • ${waveStr})`;
+        titleBtn.classList.remove('hidden');
+      }
+
+      if (banner) {
+        banner.classList.remove('hidden');
+        banner.innerHTML = `
+          <div class="resume-banner-info">
+            <span class="resume-banner-eyebrow">${ico('resume', 'ico-xs ico-accent')} CHECKPOINT AUTOMÁTICO SALVO</span>
+            <strong>${snap.stageName}</strong>
+            <span class="resume-banner-meta">${modeTag} • ${waveStr} • ${snap.lives}/${snap.maxLives} Brasas • ${snap.runes} ◈</span>
+          </div>
+          <div class="resume-banner-actions">
+            <button id="btn-stages-resume" class="btn btn-gold btn-sm">${ico('play', 'ico-xs')} Continuar Partida</button>
+            <button id="btn-stages-discard-cp" class="btn btn-danger-ghost btn-xs" title="Descartar checkpoint salvo">Descartar</button>
+          </div>
+        `;
+        const resBtn = $('btn-stages-resume');
+        if (resBtn) {
+          resBtn.addEventListener('click', () => {
+            TD.audio.play('click');
+            resumeSavedBattle();
+          });
+        }
+        const discBtn = $('btn-stages-discard-cp');
+        if (discBtn) {
+          discBtn.addEventListener('click', () => {
+            TD.audio.play('click');
+            TD.storage.clearCheckpoint();
+            renderResumeControls();
+          });
+        }
+      }
     }
 
     /* ==================== MAPA DOS REINOS (+ FASE EXTRA XI) ==================== */
@@ -423,12 +488,20 @@
 
       strip.innerHTML = `
         <div class="loadout-strip-items">
-          <span class="loadout-strip-label">${ico('altar', 'ico-xs ico-accent')} ALTAR DAS CINZAS:</span>
-          ${relicChips || '<span class="loadout-empty-note">Nenhuma relíquia equipada (clique para equipar)</span>'}
+          <span class="loadout-strip-label">${ico('altar', 'ico-xs ico-accent')} ALTAR:</span>
+          ${relicChips || '<span class="loadout-empty-note">Sem relíquias</span>'}
           ${oathChips}
         </div>
         <button class="btn btn-outline btn-xs" id="btn-strip-altar">Configurar</button>
       `;
+
+      // Atualiza badge da Provação Diária
+      const dailyBadge = $('stages-daily-badge');
+      if (dailyBadge && TD.getDailyTrial) {
+        const today = TD.getDailyTrial();
+        const dailyRes = TD.storage.getDailyResult ? TD.storage.getDailyResult(today.dateKey) : null;
+        dailyBadge.textContent = dailyRes && dailyRes.won ? '✓ Feita' : 'Hoje';
+      }
       const btn = $('btn-strip-altar');
       if (btn) {
         btn.addEventListener('click', () => {
@@ -448,6 +521,7 @@
         achBadge.textContent = `${TD.storage.getUnlockedAchievementsCount()}/${TD.ACHIEVEMENTS.length}`;
       }
       renderStagesLoadoutStrip();
+      renderResumeControls();
 
       grid.innerHTML = '';
       for (const stage of TD.STAGES) {
@@ -587,28 +661,48 @@
       }
     }
 
-    function startStage(stageId, endlessMode) {
+    function initBattleScreenCommon() {
       $('modal-result').classList.add('hidden');
+      if ($('modal-daily')) $('modal-daily').classList.add('hidden');
       showScreen('game');
       lastSelectedTowerId = null;
       lastPlacingTowerId = null;
       lastInspectedEnemyId = null;
+      lastInspectorUpgradeKey = null;
       wavePopoverOpen = false;
       if ($('wave-preview-popover')) $('wave-preview-popover').classList.add('hidden');
       setMobileTab('arsenal', true);
-      engine.loadStage(stageId, endlessMode);
+    }
+
+    function finalizeBattleScreenCommon() {
       requestAnimationFrame(() => {
         syncCameraHudInsets();
         engine.renderer.resetCamera();
         syncCameraButtonUI();
       });
-      $('hud-stage-num').textContent = engine.stage.isBossRush ? 'BOSS RUSH' : `REINO ${engine.stage.roman}`;
+      $('hud-stage-num').textContent = engine.dailyTrial
+        ? 'PROVAÇÃO'
+        : engine.stage.isBossRush
+          ? 'BOSS RUSH'
+          : `REINO ${engine.stage.roman}`;
       $('hud-stage-name').textContent = engine.stage.name;
+      const dailyTag = $('hud-daily-tag');
+      if (dailyTag) {
+        if (engine.dailyTrial && engine.dailyTrial.modifier) {
+          dailyTag.classList.remove('hidden');
+          dailyTag.textContent = engine.dailyTrial.modifier.name;
+          dailyTag.title = `${engine.dailyTrial.modifier.name}: ${engine.dailyTrial.modifier.desc}`;
+        } else {
+          dailyTag.classList.add('hidden');
+        }
+      }
       if (TD.music) {
         const track = TD.music.getTrackInfo(`stage_${engine.stage.id}`);
         $('hud-music-name').textContent = track.name;
       }
-      $('inspector-stage-tip').textContent = engine.stage.tip;
+      $('inspector-stage-tip').textContent = engine.dailyTrial && engine.dailyTrial.modifier
+        ? `${engine.dailyTrial.modifier.name}: ${engine.dailyTrial.modifier.desc}`
+        : engine.stage.tip;
       const abSub = $('abilities-label-sub');
       if (abSub) {
         abSub.textContent = engine.oathMods && engine.oathMods.disableAbilities
@@ -621,6 +715,28 @@
       syncAudioControls();
       renderTowerShop();
       renderBattleUI();
+    }
+
+    function startStage(stageId, endlessMode) {
+      if (TD.storage && TD.storage.clearCheckpoint) TD.storage.clearCheckpoint();
+      initBattleScreenCommon();
+      engine.loadStage(stageId, endlessMode);
+      finalizeBattleScreenCommon();
+    }
+
+    function startDailyTrial(trialObj = null) {
+      if (TD.storage && TD.storage.clearCheckpoint) TD.storage.clearCheckpoint();
+      initBattleScreenCommon();
+      engine.loadDailyTrial(trialObj);
+      finalizeBattleScreenCommon();
+    }
+
+    function resumeSavedBattle() {
+      const snap = TD.storage && TD.storage.loadCheckpoint ? TD.storage.loadCheckpoint() : null;
+      if (!snap) return;
+      initBattleScreenCommon();
+      engine.loadFromCheckpoint(snap);
+      finalizeBattleScreenCommon();
     }
 
     /* ==================== LOJA DE TORRES ==================== */
@@ -724,13 +840,20 @@
       document.querySelectorAll('.tower-card').forEach((card) => {
         const id = card.dataset.towerId;
         const def = TD.TOWERS[id];
+        const allowed = engine.isTowerAllowed ? engine.isTowerAllowed(id) : true;
         const forgedCount = allMax ? 5 : (TD.storage ? TD.storage.getTowerBlueprintCount(id) : 0);
         card.classList.toggle('selected', engine.placingTowerId === id);
-        card.classList.toggle('cant-afford', !isInf && engine.runes < def.cost);
+        card.classList.toggle('daily-locked', !allowed);
+        card.classList.toggle('cant-afford', !allowed || (!isInf && !engine.hasEnoughRunes(def.cost)));
+        card.disabled = !allowed;
         const forgeBadge = card.querySelector('.tower-card-forge');
         if (forgeBadge) {
-          forgeBadge.innerHTML = allMax ? `${ico('crown', 'ico-xs')} Nv.4` : `${ico('anvil', 'ico-xs')} ${forgedCount}/5`;
-          forgeBadge.classList.toggle('has-forge', forgedCount > 0);
+          forgeBadge.innerHTML = !allowed
+            ? `${ico('lock', 'ico-xs')} Selada`
+            : allMax
+              ? `${ico('crown', 'ico-xs')} Nv.4`
+              : `${ico('anvil', 'ico-xs')} ${forgedCount}/5`;
+          forgeBadge.classList.toggle('has-forge', allowed && forgedCount > 0);
         }
       });
 
@@ -782,15 +905,19 @@
       } else if (engine.placingTowerId) {
         const preset = engine.getPlacingPresetInfo() || TD.getTowerPresetInfo(engine.placingTowerId, 1, null);
         const isInf = engine.isInfiniteRunes();
-        const validSpot = engine.canPlaceTower(tp.x, tp.y);
+        const resolved = engine.resolvePlacementCoords ? engine.resolvePlacementCoords(tp.x, tp.y) : { x: tp.x, y: tp.y, spot: null };
+        const validSpot = engine.canPlaceTower(resolved.x, resolved.y) && engine.isTowerAllowed(engine.placingTowerId);
         const afford = engine.hasEnoughRunes(preset.directCost);
+        const spotDef = resolved.spot && TD.getTerrainSpotDef ? TD.getTerrainSpotDef(resolved.spot.type) : null;
         canConfirm = validSpot && afford;
         titleEl.textContent = `${preset.name} (${isInf ? '∞' : `${preset.directCost} ◈`})`;
         subEl.textContent = !validSpot
           ? 'Terreno bloqueado — arraste para espaço livre'
           : !afford
             ? `Runas insuficientes (${preset.directCost} ◈)`
-            : 'Posição livre — toque em Confirmar';
+            : spotDef
+              ? `${spotDef.name} (${spotDef.shortLabel}) — toque em Erguer`
+              : 'Posição livre — toque em Confirmar';
         okBtn.textContent = 'Erguer';
       }
 
@@ -827,12 +954,45 @@
       box.classList.remove('hidden');
     }
 
+    function syncAffordabilityUi() {
+      if (!engine.stage) return;
+      const isInf = engine.isInfiniteRunes();
+
+      // 1. Cards do Arsenal de Torres
+      document.querySelectorAll('.tower-card').forEach((card) => {
+        const id = card.dataset.towerId;
+        const def = TD.TOWERS[id];
+        if (!def) return;
+        const allowed = engine.isTowerAllowed ? engine.isTowerAllowed(id) : true;
+        card.classList.toggle('cant-afford', !allowed || (!isInf && !engine.hasEnoughRunes(def.cost)));
+      });
+
+      // 2. Botões de aprimoramento da torre selecionada (evita descompasso entre Runas exibidas e botão habilitado)
+      document.querySelectorAll('#insp-upgrades .upgrade-card[data-upgrade-cost]').forEach((btn) => {
+        const cost = Number(btn.dataset.upgradeCost || 0);
+        btn.disabled = !engine.hasEnoughRunes(cost);
+      });
+
+      // 3. Presets da Forja Direta
+      document.querySelectorAll('#forge-presets-list .forge-preset-btn[data-direct-cost]').forEach((btn) => {
+        if (btn.classList.contains('locked')) return;
+        const cost = Number(btn.dataset.directCost || 0);
+        btn.classList.toggle('unaffordable', !engine.hasEnoughRunes(cost));
+      });
+
+      // 4. Barra de confirmação por toque (Mobile)
+      if (engine.touchPreview && engine.placingTowerId) {
+        renderTouchConfirmBar();
+      }
+    }
+
     function updateLiveHudElements() {
       if (!engine.stage) return;
 
-      $('hud-runes').textContent = engine.isInfiniteRunes() ? '∞' : engine.runes;
+      $('hud-runes').textContent = engine.isInfiniteRunes() ? '∞' : Math.floor(engine.runes);
       $('hud-lives').textContent = `${engine.lives} / ${engine.maxLives}`;
       $('hud-kills').textContent = engine.kills;
+      syncAffordabilityUi();
 
       // Faixa de progresso compacta Mobile (Brasas + Onda)
       const mobLivesFill = $('mob-lives-fill');
@@ -1200,6 +1360,7 @@
           const btn = document.createElement('button');
           btn.className = `forge-preset-btn${isCurrent ? ' active' : ''}${unlocked ? '' : ' locked'}${unlocked && !canAfford ? ' unaffordable' : ''}${p.branch === 'A' ? ' branch-a' : p.branch === 'B' ? ' branch-b' : ''}`;
           btn.disabled = !unlocked;
+          btn.dataset.directCost = String(info.directCost);
           btn.innerHTML = `
             <canvas class="forge-preset-thumb" width="32" height="32"></canvas>
             <div class="forge-preset-body">
@@ -1228,6 +1389,7 @@
       forgeEl.classList.add('hidden');
 
       if (!t) {
+        lastInspectorUpgradeKey = null;
         emptyEl.classList.remove('hidden');
         contentEl.classList.add('hidden');
         return;
@@ -1267,6 +1429,18 @@
           <div class="insp-stat-box"><span>Especial</span><strong style="font-size:0.68rem">${st.special.split('•')[0]}</strong></div>
         `;
       }
+      const terrainBadgeEl = $('insp-terrain-badge');
+      if (terrainBadgeEl) {
+        const sDef = t.terrainSpot && TD.getTerrainSpotDef ? TD.getTerrainSpotDef(t.terrainSpot) : null;
+        if (sDef) {
+          terrainBadgeEl.classList.remove('hidden');
+          terrainBadgeEl.style.borderColor = sDef.color;
+          terrainBadgeEl.innerHTML = `${ico(sDef.icon || 'sigil', 'ico-xs')} <span><strong>${sDef.name}:</strong> ${sDef.shortLabel}</span>`;
+        } else {
+          terrainBadgeEl.classList.add('hidden');
+        }
+      }
+
       const debuffAlertEl = $('insp-debuff-alert');
       if (debuffAlertEl) {
         if (isDebuffed) {
@@ -1300,7 +1474,6 @@
 
       const upgBox = $('insp-upgrades');
       const isInfUpg = engine.isInfiniteRunes();
-      upgBox.innerHTML = '';
 
       const bindRangePreview = (btn, branchKey = null) => {
         const nextR = engine.getUpgradePreviewRange(t, branchKey);
@@ -1315,72 +1488,97 @@
 
       const formatCost = (baseCost) => {
         if (isInfUpg) return '∞';
-        const eff = engine.getUpgradeCost(baseCost);
+        const eff = engine.getUpgradeCost(baseCost, t);
         if (eff < baseCost) return `<s class="cost-strike">${baseCost}</s> ${eff}`;
         return `${eff}`;
       };
 
+      // Gera chave estrutural para só reconstruir os botões quando a torre/nível/ramo/custo mudar
+      // (evita perder cliques durante abates em ondas ativas!)
+      let costSig = '';
       if (t.level === 1) {
-        const next = def.levels[2];
-        const effCost = engine.getUpgradeCost(next.cost);
-        const btn = document.createElement('button');
-        btn.className = 'upgrade-card';
-        btn.disabled = !engine.hasEnoughRunes(effCost);
-        btn.title = 'Atalho: tecla U';
-        btn.innerHTML = `
-          <div class="upgrade-card-top">
-            <span class="upgrade-card-title">Nv. 2 — ${next.name}</span>
-            <span class="upgrade-card-cost">${ico('rune', 'ico-xs')} ${formatCost(next.cost)}</span>
-          </div>
-          <div class="upgrade-card-desc">${next.desc}</div>
-        `;
-        bindRangePreview(btn, null);
-        btn.addEventListener('click', () => engine.upgradeSelectedTower());
-        upgBox.appendChild(btn);
+        costSig = String(engine.getUpgradeCost(def.levels[2].cost, t));
       } else if (t.level === 2) {
-        const lbl = document.createElement('span');
-        lbl.className = 'insp-sub-label';
-        lbl.textContent = 'Ramificação (Nv. 3 • Teclas U / I)';
-        upgBox.appendChild(lbl);
+        costSig = `${engine.getUpgradeCost(def.branches.A.cost, t)}:${engine.getUpgradeCost(def.branches.B.cost, t)}`;
+      } else if (t.level === 3 && t.branch) {
+        costSig = String(engine.getUpgradeCost(def.branches[t.branch].level4.cost, t));
+      }
+      const upgradeStructKey = `${t.id}:${t.level}:${t.branch || ''}:${t.terrainSpot || ''}:${isInfUpg ? 'inf' : costSig}`;
 
-        ['A', 'B'].forEach((key) => {
-          const br = def.branches[key];
-          const effCost = engine.getUpgradeCost(br.cost);
+      if (lastInspectorUpgradeKey !== upgradeStructKey) {
+        lastInspectorUpgradeKey = upgradeStructKey;
+        upgBox.innerHTML = '';
+
+        if (t.level === 1) {
+          const next = def.levels[2];
+          const effCost = engine.getUpgradeCost(next.cost, t);
           const btn = document.createElement('button');
-          btn.className = `upgrade-card branch-${key.toLowerCase()}`;
+          btn.className = 'upgrade-card';
+          btn.dataset.upgradeCost = String(effCost);
           btn.disabled = !engine.hasEnoughRunes(effCost);
-          btn.title = `Atalho: tecla ${key === 'A' ? 'U' : 'I'}`;
+          btn.title = 'Atalho: tecla U';
           btn.innerHTML = `
             <div class="upgrade-card-top">
-              <span class="upgrade-card-title">${key === 'A' ? ico('flame', 'ico-xs ico-ember') : ico('sigil', 'ico-xs ico-arcane')} ${br.name}</span>
-              <span class="upgrade-card-cost">${ico('rune', 'ico-xs')} ${formatCost(br.cost)}</span>
+              <span class="upgrade-card-title">Nv. 2 — ${next.name}</span>
+              <span class="upgrade-card-cost">${ico('rune', 'ico-xs')} ${formatCost(next.cost)}</span>
             </div>
-            <div class="upgrade-card-desc">${br.desc}</div>
+            <div class="upgrade-card-desc">${next.desc}</div>
           `;
-          bindRangePreview(btn, key);
-          btn.addEventListener('click', () => engine.upgradeSelectedTower(key));
+          bindRangePreview(btn, null);
+          btn.addEventListener('click', () => engine.upgradeSelectedTower());
           upgBox.appendChild(btn);
-        });
-      } else if (t.level === 3 && t.branch) {
-        const br = def.branches[t.branch];
-        const lv4 = br.level4;
-        const effCost = engine.getUpgradeCost(lv4.cost);
-        const btn = document.createElement('button');
-        btn.className = `upgrade-card branch-${t.branch.toLowerCase()}`;
-        btn.disabled = !engine.hasEnoughRunes(effCost);
-        btn.title = 'Atalho: tecla U';
-        btn.innerHTML = `
-          <div class="upgrade-card-top">
-            <span class="upgrade-card-title">${ico('crown', 'ico-xs ico-accent')} Ascensão: ${lv4.name}</span>
-            <span class="upgrade-card-cost">${ico('rune', 'ico-xs')} ${formatCost(lv4.cost)}</span>
-          </div>
-          <div class="upgrade-card-desc">${lv4.desc}</div>
-        `;
-        bindRangePreview(btn, t.branch);
-        btn.addEventListener('click', () => engine.upgradeSelectedTower());
-        upgBox.appendChild(btn);
+        } else if (t.level === 2) {
+          const lbl = document.createElement('span');
+          lbl.className = 'insp-sub-label';
+          lbl.textContent = 'Ramificação (Nv. 3 • Teclas U / I)';
+          upgBox.appendChild(lbl);
+
+          ['A', 'B'].forEach((key) => {
+            const br = def.branches[key];
+            const effCost = engine.getUpgradeCost(br.cost, t);
+            const btn = document.createElement('button');
+            btn.className = `upgrade-card branch-${key.toLowerCase()}`;
+            btn.dataset.upgradeCost = String(effCost);
+            btn.disabled = !engine.hasEnoughRunes(effCost);
+            btn.title = `Atalho: tecla ${key === 'A' ? 'U' : 'I'}`;
+            btn.innerHTML = `
+              <div class="upgrade-card-top">
+                <span class="upgrade-card-title">${key === 'A' ? ico('flame', 'ico-xs ico-ember') : ico('sigil', 'ico-xs ico-arcane')} ${br.name}</span>
+                <span class="upgrade-card-cost">${ico('rune', 'ico-xs')} ${formatCost(br.cost)}</span>
+              </div>
+              <div class="upgrade-card-desc">${br.desc}</div>
+            `;
+            bindRangePreview(btn, key);
+            btn.addEventListener('click', () => engine.upgradeSelectedTower(key));
+            upgBox.appendChild(btn);
+          });
+        } else if (t.level === 3 && t.branch) {
+          const br = def.branches[t.branch];
+          const lv4 = br.level4;
+          const effCost = engine.getUpgradeCost(lv4.cost, t);
+          const btn = document.createElement('button');
+          btn.className = `upgrade-card branch-${t.branch.toLowerCase()}`;
+          btn.dataset.upgradeCost = String(effCost);
+          btn.disabled = !engine.hasEnoughRunes(effCost);
+          btn.title = 'Atalho: tecla U';
+          btn.innerHTML = `
+            <div class="upgrade-card-top">
+              <span class="upgrade-card-title">${ico('crown', 'ico-xs ico-accent')} Ascensão: ${lv4.name}</span>
+              <span class="upgrade-card-cost">${ico('rune', 'ico-xs')} ${formatCost(lv4.cost)}</span>
+            </div>
+            <div class="upgrade-card-desc">${lv4.desc}</div>
+          `;
+          bindRangePreview(btn, t.branch);
+          btn.addEventListener('click', () => engine.upgradeSelectedTower());
+          upgBox.appendChild(btn);
+        } else {
+          upgBox.innerHTML = '<div class="upgrade-max-box">ASCENSÃO COMPLETA</div>';
+        }
       } else {
-        upgBox.innerHTML = '<div class="upgrade-max-box">ASCENSÃO COMPLETA</div>';
+        // Atualiza apenas o estado habilitado sem recriar os botões no DOM
+        upgBox.querySelectorAll('.upgrade-card[data-upgrade-cost]').forEach((btn) => {
+          btn.disabled = !engine.hasEnoughRunes(Number(btn.dataset.upgradeCost || 0));
+        });
       }
 
       $('insp-kills').textContent = `Abates: ${t.kills} • Dano: ${fmtDmg(t.totalDamage)}`;
@@ -1407,30 +1605,38 @@
       card.classList.toggle('defeat', !res.victory);
 
       if (res.victory) {
-        $('result-eyebrow').textContent = res.stage.isBossRush
-          ? 'CORTE DOS SENHORES VENCIDA'
-          : res.stage.isExtraChallenge
-            ? 'ECLIPSE ROMPIDO'
-            : `REINO ${res.stage.roman} CONQUISTADO`;
-        $('result-title').textContent = res.stage.isBossRush
-          ? 'REGICIDA DA CORTE'
-          : res.stage.isExtraChallenge
-            ? 'COLOSSO ABATIDO'
-            : 'CHAMA RESTAURADA';
+        $('result-eyebrow').textContent = res.dailyTrial
+          ? `PROVAÇÃO DIÁRIA • ${res.dailyTrial.dateLabel}`
+          : res.stage.isBossRush
+            ? 'CORTE DOS SENHORES VENCIDA'
+            : res.stage.isExtraChallenge
+              ? 'ECLIPSE ROMPIDO'
+              : `REINO ${res.stage.roman} CONQUISTADO`;
+        $('result-title').textContent = res.dailyTrial
+          ? 'PROVAÇÃO CUMPRIDA'
+          : res.stage.isBossRush
+            ? 'REGICIDA DA CORTE'
+            : res.stage.isExtraChallenge
+              ? 'COLOSSO ABATIDO'
+              : 'CHAMA RESTAURADA';
         $('result-stars').innerHTML = res.stage.isBossRush ? ico('crown', 'ico-xl ico-accent') : starsHtml(res.stars, 3);
-        $('result-desc').textContent = res.stage.isBossRush
-          ? 'Todos os dez Senhores Caídos de Velkar tombaram em sequência diante de suas bastilhas. Seu nome ecoa na Árvore-Pira.'
-          : res.stage.id < 10
-            ? `A Pira de ${res.stage.name} volta a arder. O próximo reino de Velkar está aberto.`
-            : res.stage.id === 10
-              ? 'O Soberano das Cinzas tombou e as dez províncias foram restauradas. O selo de Aurelian partiu-se no Mapa: O Eclipse Primordial.'
-              : 'Valkor, o Colosso do Eclipse, tombou diante de suas bastilhas. O céu de Velkar silencia.';
+        $('result-desc').textContent = res.dailyTrial
+          ? `Provação concluída sob ${res.dailyTrial.modifier.name}! Compartilhe seu resumo com amigos ou retorne amanhã para um novo desafio.`
+          : res.stage.isBossRush
+            ? 'Todos os dez Senhores Caídos de Velkar tombaram em sequência diante de suas bastilhas. Seu nome ecoa na Árvore-Pira.'
+            : res.stage.id < 10
+              ? `A Pira de ${res.stage.name} volta a arder. O próximo reino de Velkar está aberto.`
+              : res.stage.id === 10
+                ? 'O Soberano das Cinzas tombou e as dez províncias foram restauradas. O selo de Aurelian partiu-se no Mapa: O Eclipse Primordial.'
+                : 'Valkor, o Colosso do Eclipse, tombou diante de suas bastilhas. O céu de Velkar silencia.';
       } else {
-        $('result-eyebrow').textContent = res.stage.isBossRush
-          ? `CORTE DOS SENHORES — ONDA ${res.wave} / 10`
-          : res.endless
-            ? `MODO INFINITO — ONDA ${res.wave}`
-            : res.stage.name.toUpperCase();
+        $('result-eyebrow').textContent = res.dailyTrial
+          ? `PROVAÇÃO DIÁRIA • ${res.dailyTrial.dateLabel} — ONDA ${res.wave}`
+          : res.stage.isBossRush
+            ? `CORTE DOS SENHORES — ONDA ${res.wave} / 10`
+            : res.endless
+              ? `MODO INFINITO — ONDA ${res.wave}`
+              : res.stage.name.toUpperCase();
         $('result-title').textContent = 'A CHAMA SE APAGOU';
         $('result-stars').innerHTML = ico('skull', 'ico-xl');
         $('result-desc').textContent = res.stage.isExtraChallenge
@@ -1495,12 +1701,102 @@
         }
       }
 
+      // Relatório Pós-Batalha por Tipo de Torre / Encantamentos e Reações Elementais
+      const reportEl = $('result-damage-report');
+      if (reportEl) {
+        const rep = res.damageReport;
+        const hasSources = rep && rep.bySource && rep.bySource.length > 0;
+        const hasReactions = rep && rep.byReaction && rep.byReaction.length > 0;
+        if (hasSources || hasReactions) {
+          reportEl.classList.remove('hidden');
+          const sumSource = hasSources ? Math.max(1, rep.bySource.reduce((acc, s) => acc + s.damage, 0)) : 1;
+          const topSource = hasSources ? Math.max(1, rep.bySource[0].damage) : 1;
+          const srcRows = hasSources
+            ? rep.bySource.map((s) => {
+                const sharePct = Math.round((s.damage / sumSource) * 100);
+                const barPct = Math.max(5, Math.round((s.damage / topSource) * 100));
+                return `
+                  <div class="dmg-rep-row">
+                    <div class="dmg-rep-head">
+                      <span><i class="dmg-rep-dot" style="background:${s.color}"></i> ${s.name}</span>
+                      <strong>${fmtDmg(s.damage)} <em>(${sharePct}%)</em></strong>
+                    </div>
+                    <div class="dmg-rep-track"><div class="dmg-rep-fill" style="width:${barPct}%;background:${s.color}"></div></div>
+                  </div>
+                `;
+              }).join('')
+            : '';
+
+          let reactHtml = '';
+          if (hasReactions) {
+            const topReact = Math.max(1, ...rep.byReaction.map((r) => r.damage || r.count));
+            const rRows = rep.byReaction.map((r) => {
+              const barPct = Math.max(8, Math.round(((r.damage || r.count) / topReact) * 100));
+              const detail = r.damage > 0 ? `${fmtDmg(r.damage)} dano • ${r.count}×` : `${r.count}× acionada`;
+              return `
+                <div class="dmg-rep-row">
+                  <div class="dmg-rep-head">
+                    <span>${ico(r.icon || 'spark', 'ico-xs')} ${r.name}</span>
+                    <strong>${detail}</strong>
+                  </div>
+                  <div class="dmg-rep-track"><div class="dmg-rep-fill" style="width:${barPct}%;background:${r.color}"></div></div>
+                </div>
+              `;
+            }).join('');
+            reactHtml = `
+              <div class="dmg-rep-col">
+                <div class="result-mvp-title">${ico('spark', 'ico-xs ico-accent')} REAÇÕES ELEMENTAIS</div>
+                <div class="dmg-rep-list">${rRows}</div>
+              </div>
+            `;
+          }
+
+          reportEl.innerHTML = `
+            <div class="dmg-rep-grid${hasReactions ? ' two-col' : ''}">
+              ${hasSources ? `
+                <div class="dmg-rep-col">
+                  <div class="result-mvp-title">${ico('chart', 'ico-xs ico-accent')} DANO POR TORRE &amp; ENCANTAMENTOS</div>
+                  <div class="dmg-rep-list">${srcRows}</div>
+                </div>
+              ` : ''}
+              ${reactHtml}
+            </div>
+          `;
+        } else {
+          reportEl.classList.add('hidden');
+          reportEl.innerHTML = '';
+        }
+      }
+
+      const shareDailyBtn = $('btn-result-share-daily');
+      if (shareDailyBtn) {
+        if (res.dailyTrial) {
+          lastDailyResultForShare = {
+            trial: res.dailyTrial,
+            res: {
+              victory: res.victory,
+              stars: res.stars,
+              wave: res.wave,
+              lives: res.lives,
+              maxLives: res.maxLives,
+              kills: res.kills,
+              totalDamage: res.totalDamage || 0
+            }
+          };
+          shareDailyBtn.textContent = 'Copiar Resumo da Provação';
+          shareDailyBtn.classList.remove('hidden');
+        } else {
+          lastDailyResultForShare = null;
+          shareDailyBtn.classList.add('hidden');
+        }
+      }
+
       const nextBtn = $('btn-result-next');
       const endlessBtn = $('btn-result-endless');
       const maxStageId = TD.STAGES.length;
-      nextBtn.classList.toggle('hidden', !res.victory || !!res.stage.isBossRush || res.stage.id >= maxStageId);
+      nextBtn.classList.toggle('hidden', !res.victory || !!res.dailyTrial || !!res.stage.isBossRush || res.stage.id >= maxStageId);
       nextBtn.textContent = res.stage.id === 10 ? 'O Eclipse Primordial →' : 'Próximo Reino →';
-      endlessBtn.classList.toggle('hidden', !res.victory || !!res.stage.isExtraChallenge || !!res.stage.isBossRush);
+      endlessBtn.classList.toggle('hidden', !res.victory || !!res.dailyTrial || !!res.stage.isExtraChallenge || !!res.stage.isBossRush);
 
       modal.classList.remove('hidden');
     }
@@ -1766,9 +2062,9 @@
 
       body.innerHTML = `
         <div class="altar-summary-bar">
-          <span>${ico('star', 'ico-xs ico-star filled')} Estrelas de Vigília: <strong>${totalStars} / ${maxStars}</strong></span>
-          <span>Relíquias Equipadas: <strong>${equipped.length} / ${maxRelics}</strong></span>
-          <span>Juramentos Ativos: <strong class="${activeOaths.length > 0 ? 'text-crimson' : ''}">${activeOaths.length}</strong></span>
+          <span>${ico('star', 'ico-xs ico-star filled')} Estrelas: <strong>${totalStars} / ${maxStars}</strong></span>
+          <span>Relíquias: <strong>${equipped.length} / ${maxRelics}</strong></span>
+          <span>Juramentos: <strong class="${activeOaths.length > 0 ? 'text-crimson' : ''}">${activeOaths.length}</strong></span>
         </div>
 
         <div class="altar-block">
@@ -1809,6 +2105,7 @@
             TD.audio.play('upgrade');
             renderAltarModal();
             renderStagesLoadoutStrip();
+      renderResumeControls();
           });
         }
         rGrid.appendChild(card);
@@ -1831,8 +2128,165 @@
           TD.audio.play('click');
           renderAltarModal();
           renderStagesLoadoutStrip();
+      renderResumeControls();
         });
         oGrid.appendChild(card);
+      }
+    }
+
+    /* ==================== PROVAÇÃO DIÁRIA (SEED POR DATA) ==================== */
+    function copyTextWithFeedback(text, btnEl, originalLabel) {
+      if (!text) return;
+      const done = () => {
+        if (btnEl) {
+          btnEl.textContent = 'Resumo Copiado!';
+          setTimeout(() => {
+            btnEl.textContent = originalLabel;
+          }, 2200);
+        }
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done).catch(() => {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          try { document.execCommand('copy'); } catch (_) {}
+          document.body.removeChild(ta);
+          done();
+        });
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); } catch (_) {}
+        document.body.removeChild(ta);
+        done();
+      }
+    }
+
+    function openDailyModal() {
+      renderDailyModal();
+      $('modal-daily').classList.remove('hidden');
+    }
+
+    function renderDailyModal() {
+      const body = $('daily-body');
+      if (!body || !TD.getDailyTrial) return;
+      const trial = TD.getDailyTrial();
+      const stage = trial.stage || TD.STAGES[0];
+      const mod = trial.modifier;
+      const prevRes = TD.storage.getDailyResult ? TD.storage.getDailyResult(trial.dateKey) : null;
+      const winsTotal = TD.storage.getDailyWinsCount ? TD.storage.getDailyWinsCount() : 0;
+      const eqRelicIds = TD.storage.getEquippedRelics ? TD.storage.getEquippedRelics() : [];
+      const eqRelicsHtml = eqRelicIds.length > 0
+        ? eqRelicIds.map((id) => {
+            const r = TD.getRelicById && TD.getRelicById(id);
+            return r ? `<div class="daily-pill"><strong>${ico(r.icon, 'ico-xs')} ${r.name}</strong><span>${r.shortEffect}</span></div>` : '';
+          }).join('')
+        : '<div class="daily-pill"><span>Nenhuma relíquia equipada</span></div>';
+
+      if ($('daily-modal-sub')) {
+        $('daily-modal-sub').textContent = `Seed de ${trial.dateLabel} • Mesmo desafio para todos os jogadores hoje • ${winsTotal} vitória(s) diária(s)`;
+      }
+
+      const oathsHtml = trial.oaths && trial.oaths.length > 0
+        ? trial.oaths.map((o) => `
+            <div class="daily-pill daily-pill-oath">
+              <strong>${ico(o.icon, 'ico-xs')} ${o.name}</strong>
+              <span>${o.tag}</span>
+            </div>
+          `).join('')
+        : '<div class="daily-pill">Nenhum juramento hoje</div>';
+
+      const prevHtml = prevRes
+        ? `
+          <div class="daily-record-box ${prevRes.won ? 'won' : ''}">
+            <div>
+              <span class="daily-record-label">${prevRes.won ? 'PROVAÇÃO DE HOJE CONCLUÍDA' : 'MELHOR TENTATIVA DE HOJE'}</span>
+              <strong>${prevRes.won ? `${starsHtml(prevRes.stars || 1, 3)} ${prevRes.lives}/${prevRes.maxLives} Brasas • ${prevRes.kills} abates • ${fmtDmg(prevRes.totalDamage)} dano` : `Onda ${prevRes.wave} • ${prevRes.kills} abates • ${fmtDmg(prevRes.totalDamage)} dano`}</strong>
+            </div>
+            <button id="btn-daily-copy-record" class="btn btn-outline btn-xs">${ico('copy', 'ico-xs')} Copiar Resumo</button>
+          </div>
+        `
+        : '';
+
+      body.innerHTML = `
+        <div class="daily-hero-banner">
+          <canvas id="daily-stage-thumb" class="daily-stage-thumb" width="320" height="118"></canvas>
+          <div class="daily-banner-info">
+            <span class="daily-date-chip">${ico('calendar', 'ico-xs')} ${trial.dateLabel}</span>
+            <h3>Reino ${stage.roman} — ${stage.name}</h3>
+            <p>${stage.biome} • ${stage.waves.length} Ondas</p>
+          </div>
+        </div>
+
+        <div class="daily-mod-card">
+          <div class="daily-mod-head">
+            <span class="daily-mod-badge">${ico(mod.icon || 'spark', 'ico-xs')} MODIFICADOR DO DIA</span>
+            <strong>${mod.name}</strong>
+          </div>
+          <p>${mod.desc}</p>
+        </div>
+
+        <div class="daily-section-row">
+          <div class="daily-sub-col">
+            <span class="daily-col-label">JURAMENTOS DA PROVAÇÃO</span>
+            <div class="daily-pills-wrap">${oathsHtml}</div>
+          </div>
+          <div class="daily-sub-col">
+            <span class="daily-col-label">SUAS RELÍQUIAS</span>
+            <div class="daily-pills-wrap">${eqRelicsHtml}</div>
+          </div>
+        </div>
+
+        ${prevHtml}
+
+        <div class="daily-footer-actions">
+          <button id="btn-daily-altar" class="btn btn-outline">${ico('altar', 'ico-sm')} Alterar Relíquias</button>
+          <button id="btn-daily-start" class="btn btn-ember">${ico('swords', 'ico-sm')} ${prevRes && prevRes.won ? 'Jogar Novamente' : 'Iniciar Provação Diária'}</button>
+        </div>
+      `;
+
+      if (TD.art) {
+        TD.art.renderStageThumbnail($('daily-stage-thumb'), stage);
+      }
+
+      const startBtn = $('btn-daily-start');
+      if (startBtn) {
+        startBtn.addEventListener('click', () => {
+          TD.audio.play('click');
+          startDailyTrial(trial);
+        });
+      }
+      const dailyAltarBtn = $('btn-daily-altar');
+      if (dailyAltarBtn) {
+        dailyAltarBtn.addEventListener('click', () => {
+          TD.audio.play('click');
+          $('modal-daily').classList.add('hidden');
+          openAltarModal();
+        });
+      }
+      const copyRecBtn = $('btn-daily-copy-record');
+      if (copyRecBtn && prevRes && TD.formatDailyShareText) {
+        copyRecBtn.addEventListener('click', () => {
+          TD.audio.play('click');
+          const txt = TD.formatDailyShareText(trial, {
+            victory: !!prevRes.won,
+            stars: prevRes.stars || 0,
+            wave: prevRes.wave || 1,
+            lives: prevRes.lives || 0,
+            maxLives: prevRes.maxLives || 20,
+            kills: prevRes.kills || 0,
+            totalDamage: prevRes.totalDamage || 0
+          });
+          copyTextWithFeedback(txt, copyRecBtn, 'Copiar Resumo');
+        });
       }
     }
 
@@ -2302,6 +2756,27 @@
     });
 
     /* ==================== BOTÕES E MODAIS ==================== */
+    if ($('btn-title-resume')) {
+      $('btn-title-resume').addEventListener('click', () => {
+        TD.audio.play('click');
+        resumeSavedBattle();
+      });
+    }
+    if ($('btn-open-daily')) {
+      $('btn-open-daily').addEventListener('click', () => {
+        TD.audio.play('click');
+        openDailyModal();
+      });
+    }
+    if ($('btn-result-share-daily')) {
+      $('btn-result-share-daily').addEventListener('click', () => {
+        if (!lastDailyResultForShare || !TD.formatDailyShareText) return;
+        TD.audio.play('click');
+        const txt = TD.formatDailyShareText(lastDailyResultForShare.trial, lastDailyResultForShare.res);
+        copyTextWithFeedback(txt, $('btn-result-share-daily'), 'Copiar Resumo da Provação');
+      });
+    }
+
     $('btn-play').addEventListener('click', () => {
       TD.audio.play('click');
       showScreen('stages');
@@ -2493,10 +2968,21 @@
 
     $('btn-exit-stage').addEventListener('click', () => {
       TD.audio.play('click');
+      const hasCp = TD.storage && TD.storage.hasCheckpoint && TD.storage.hasCheckpoint();
+      const desc = !engine.waveActive
+        ? `Você está no intervalo da Onda ${engine.waveIndex} de ${engine.stage ? engine.stage.name : ''}. Um checkpoint automático será guardado para continuar depois.`
+        : hasCp
+          ? `A Onda ${engine.waveIndex} está em andamento. Ao sair, você poderá retomar do último checkpoint salvo entre ondas.`
+          : `Você está na Onda ${engine.waveIndex} de ${engine.stage ? engine.stage.name : ''}. O progresso desta onda será perdido.`;
       confirmIfBattleActive(
         'Voltar ao Mapa dos Reinos?',
-        `Você está na Onda ${engine.waveIndex} de ${engine.stage ? engine.stage.name : ''}. O progresso desta batalha será perdido.`,
-        () => showScreen('stages')
+        desc,
+        () => {
+          if (!engine.waveActive && !engine.gameOver && (engine.waveIndex > 0 || engine.towers.length > 0)) {
+            engine.saveBattleCheckpoint();
+          }
+          showScreen('stages');
+        }
       );
     });
 
@@ -2516,9 +3002,12 @@
       if (!engine.stage) return;
       TD.audio.play('click');
       confirmIfBattleActive(
-        'Reiniciar esta Província?',
+        engine.dailyTrial ? 'Reiniciar a Provação Diária?' : 'Reiniciar esta Província?',
         `Todas as torres erguidas e o avanço até a Onda ${engine.waveIndex} serão reiniciados.`,
-        () => startStage(engine.stage.id, false)
+        () => {
+          if (engine.dailyTrial) startDailyTrial(engine.dailyTrial);
+          else startStage(engine.stage.id, false);
+        }
       );
     });
 
@@ -2587,7 +3076,8 @@
     });
 
     $('btn-result-retry').addEventListener('click', () => {
-      if (engine.stage) startStage(engine.stage.id, false);
+      if (engine.dailyTrial) startDailyTrial(engine.dailyTrial);
+      else if (engine.stage) startStage(engine.stage.id, false);
     });
 
     $('btn-result-map').addEventListener('click', () => {
@@ -2647,6 +3137,10 @@
         }
         if ($('modal-achievements') && !$('modal-achievements').classList.contains('hidden')) {
           $('modal-achievements').classList.add('hidden');
+          return;
+        }
+        if ($('modal-daily') && !$('modal-daily').classList.contains('hidden')) {
+          $('modal-daily').classList.add('hidden');
           return;
         }
         if (wavePopoverOpen) {
