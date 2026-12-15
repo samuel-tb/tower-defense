@@ -1,26 +1,32 @@
-<div align="center">
+<p align="center">
+  <img src="assets/icons/favicon.svg" alt="Brasão de Bastião das Cinzas" width="120">
+</p>
 
-<img src="assets/icons/favicon.svg" alt="Brasão de Bastião das Cinzas" width="84" height="84" />
+<h1 align="center">BASTIÃO DAS CINZAS</h1>
 
-# BASTIÃO DAS CINZAS
+<h3 align="center"><em>Velkar • A Era do Sol Partido</em></h3>
 
-### *Velkar • A Era do Sol Partido*
+<p align="center">
+  <strong>Tower Defense 2.5D Dark Fantasy / Soulsborne feito 100% em HTML, CSS e JavaScript puro — zero dependências, zero servidor, pronto para rodar direto no navegador.</strong>
+</p>
 
-**Tower Defense 2.5D Dark Fantasy / Soulsborne feito 100% em HTML, CSS e JavaScript puro — zero dependências, zero servidor, pronto para rodar direto no navegador.**
+<p align="center">
+  <a href="#arquitetura-do-projeto"><img src="https://img.shields.io/badge/HTML5-Canvas%202.5D-E34F26?style=for-the-badge&logo=html5&logoColor=white" alt="HTML5"></a>
+  <a href="#experiência-desktop--mobile"><img src="https://img.shields.io/badge/CSS3-Responsivo%20%26%20Mobile-1572B6?style=for-the-badge&logo=css3&logoColor=white" alt="CSS3"></a>
+  <a href="#arquitetura-do-projeto"><img src="https://img.shields.io/badge/JavaScript-Vanilla%20ES6-F7DF1E?style=for-the-badge&logo=javascript&logoColor=111" alt="JavaScript"></a>
+  <a href="#áudio-e-trilha-sonora-procedural"><img src="https://img.shields.io/badge/Web%20Audio%20API-13%20Trilhas%20Procedurais-8B5CF6?style=for-the-badge" alt="Web Audio"></a>
+  <a href="#como-jogar"><img src="https://img.shields.io/badge/Depend%C3%AAncias-Zero%20(file%3A%2F%2F)-22C55E?style=for-the-badge" alt="Zero Dependencies"></a>
+</p>
 
-[![HTML5](https://img.shields.io/badge/HTML5-Canvas%202.5D-E34F26?style=for-the-badge&logo=html5&logoColor=white)](#arquitetura-do-projeto)
-[![CSS3](https://img.shields.io/badge/CSS3-Responsivo%20%26%20Mobile-1572B6?style=for-the-badge&logo=css3&logoColor=white)](#experiência-desktop--mobile)
-[![JavaScript](https://img.shields.io/badge/JavaScript-Vanilla%20ES6-F7DF1E?style=for-the-badge&logo=javascript&logoColor=111)](#arquitetura-do-projeto)
-[![Web Audio](https://img.shields.io/badge/Web%20Audio%20API-13%20Trilhas%20Procedurais-8B5CF6?style=for-the-badge)](#áudio-e-trilha-sonora-procedural)
-[![Zero Dependencies](https://img.shields.io/badge/Dependências-Zero%20(file%3A%2F%2F)-22C55E?style=for-the-badge)](#como-jogar)
+<p align="center">
+  <a href="https://samuel-tb.github.io/tower-defense/"><strong>▶ Jogar agora</strong></a>
+</p>
 
-<br />
-
-<img src="assets/backgrounds/stage_10.png" alt="Trono da Árvore-Pira — Cenário 2.5D PBR de Bastião das Cinzas" width="88%" />
+<p align="center">
+  <img src="assets/backgrounds/stage_10.png" alt="Trono da Árvore-Pira — Cenário 2.5D PBR de Bastião das Cinzas" width="800">
+</p>
 
 > *"Quando o Eclipse devora o céu, apenas a Pira e o ferro resistem."*
-
-</div>
 
 ---
 
@@ -32,9 +38,32 @@ Todo o projeto foi construído em **HTML5 Canvas, CSS3 e JavaScript puro**, com 
 
 ---
 
+## Como Jogar
+
+### Opção 1 — Jogar Online (Recomendado)
+
+Jogue direto no navegador, inclusive no celular, pelo GitHub Pages:
+
+**https://samuel-tb.github.io/tower-defense/**
+
+### Opção 2 — Rodar Localmente
+
+Não há build, `npm install` nem servidor obrigatório:
+
+1. Clone ou baixe o repositório:
+
+   ```bash
+   git clone https://github.com/samuel-tb/tower-defense.git
+   ```
+
+2. Abra o arquivo `index.html` com um duplo clique em qualquer navegador moderno (Chrome, Edge, Firefox ou Safari).
+
+---
+
 ## Principais Recursos
 
 ### Combate & Profundidade Tática
+
 - **6 Categorias de Torres Evolutivas (`Nv. 1 → Nv. 2 → Ramo A ou B → Ascensão Nv. 4`):** cada bastilha possui dois caminhos de especialização distintos e uma forma ascendida.
 - **4 Reações Elementais (Sinergias):** combine *Geada*, *Queimadura*, *Podridão Escarlate*, *Hemorragia* e *Raio Arcano* para ativar combos explosivos em combate.
 - **12 Senhores Caídos (Bosses) com Habilidades Exclusivas:** cada chefe possui Fase II e habilidades periódicas únicas de **buff próprio** (armadura, escudo, velocidade, redução de dano) ou **debuff nas torres próximas** (queda de cadência, dano, alcance ou paralisia temporária).
@@ -43,6 +72,7 @@ Todo o projeto foi construído em **HTML5 Canvas, CSS3 e JavaScript puro**, com 
 - **Prévia Detalhada da Próxima Onda & Inspeção de Inimigos:** clique em *Próxima Onda* para ver retratos, HP, rotas e alertas (*Voador*, *Furtivo*, *Blindado*, *Imune a Sangue*), ou clique em qualquer inimigo na arena para inspecionar seus atributos e aflições ao vivo.
 
 ### Progressão, Modos & Rejogabilidade
+
 - **10 Províncias de Campanha:** mapas temáticos distintos (incluindo bifurcações e rotas cruzadas), culminando nas **10 ondas épicas** do *Trono da Árvore-Pira*.
 - **Fase Extra XI — *O Eclipse Primordial*:** desbloqueada após vencer a Fase 10, com **Runas Infinitas**, torres Nv. 4 liberadas para compra contínua e duelo contra **Valkor, o Colosso do Eclipse** (`1.100.000 HP`, que esmaga torres próximas abrindo crateras fumegantes).
 - **Modo Arena — *Corte dos Senhores* (Boss Rush):** enfrente todos os 10 Senhores Caídos da campanha em sequência contínua com economia acelerada entre cada duelo.
@@ -53,6 +83,7 @@ Todo o projeto foi construído em **HTML5 Canvas, CSS3 e JavaScript puro**, com 
 - **Crônicas & Lore de Velkar + Grimório/Bestiário + Relatório MVP:** livro completo de mitologia original em 4 abas, bestiário interativo e ranking de **Top 3 Bastilhas (MVP)** por dano causado ao fim de cada batalha.
 
 ### Experiência Desktop & Mobile
+
 - **Totalmente Responsivo:** testado de `1920×1080` a `390×844` (retrato) e `844×390` (paisagem).
 - **Dock Móvel com Abas & Setas (`‹ Arsenal | Encant. | Inspetor ›` + Recolher):** mantém a arena em tamanho máximo no celular, alternando automaticamente ao selecionar uma torre ou projeto na Forja.
 - **Posicionamento por Toque com Prévia & Confirmação:** no celular, tocar e arrastar ajusta a prévia 2.5D da torre, encantamento ou Ponto de Vigília com validação visual antes de confirmar.
@@ -63,13 +94,13 @@ Todo o projeto foi construído em **HTML5 Canvas, CSS3 e JavaScript puro**, com 
 ## Arsenal de Torres & Ramificações
 
 | Visual | Bastilha | Função | Ramo A (Nv. 3 → Nv. 4) | Ramo B (Nv. 3 → Nv. 4) |
-| :---: | :--- | :--- | :--- | :--- |
-| <img src="assets/sprites/towers/crossbow_A.png" width="54" alt="Besta da Vigília" /> | **Besta da Vigília** `1` | Tiro Rápido • Antiaéreo | *Chuva de Virotes* → **Besta Repetidora de Kaelen** | *Virotes de Sangue* → **Juramento Carmesim** *(Hemorragia)* |
-| <img src="assets/sprites/towers/mortar_A.png" width="54" alt="Morteiro da Chama" /> | **Morteiro da Chama** `2` | Explosivo em Área | *Caldeira Vulcânica* → **Forja do Sol Partido** *(Lava / Queimadura)* | *Estilhaços Abissais* → **Bombarda dos Gigantes** *(Quebra de Armadura)* |
-| <img src="assets/sprites/towers/ballista_A.png" width="54" alt="Balista Caça-Dragões" /> | **Balista Caça-Dragões** `3` | Sniper • Antiaéreo | *Lança do Sol* → **Relâmpago de Aurelian** *(Crítico / Anti-Lorde)* | *Seta Perfurante de Alvor* → **Lança da Lua Negra** *(Feixe Perfurante)* |
-| <img src="assets/sprites/towers/frost_A.png" width="54" alt="Obelisco da Geada" /> | **Obelisco da Geada** `4` | Controle • Antiaéreo | *Prisão de Gelo Eterno* → **Lua Negra de Vesperia** *(Geada / Congelamento)* | *Selo da Gravidade* → **Singularidade do Eclipse** *(Recuo / Controle)* |
-| <img src="assets/sprites/towers/arcane_A.png" width="54" alt="Altar Arcano" /> | **Altar Arcano** `5` | Especial • Antiaéreo | *Raio do Dragão Antigo* → **Tempestade de Vaelorax** *(Raio em Cadeia)* | *Flor da Podridão Escarlate* → **Cálice de Sanguis** *(Podridão Contagiosa)* |
-| <img src="assets/sprites/towers/shrine_B.png" width="54" alt="Santuário da Vigília" /> | **Santuário da Vigília** `6` | Suporte • Economia • Quartel | *Catedral das Runas* → **Trono da Grande Runa** *(Aura + Runas)* | *Sino dos Cavaleiros Espectrais* → **Legião dos Cinza-Jurados** *(4 Cavaleiros + Ponto de Vigília)* |
+| --- | --- | --- | --- | --- |
+| <img src="assets/sprites/towers/crossbow_A.png" alt="Besta da Vigília" width="64"> | **Besta da Vigília** `1` | Tiro Rápido • Antiaéreo | *Chuva de Virotes* → **Besta Repetidora de Kaelen** | *Virotes de Sangue* → **Juramento Carmesim** *(Hemorragia)* |
+| <img src="assets/sprites/towers/mortar_A.png" alt="Morteiro da Chama" width="64"> | **Morteiro da Chama** `2` | Explosivo em Área | *Caldeira Vulcânica* → **Forja do Sol Partido** *(Lava / Queimadura)* | *Estilhaços Abissais* → **Bombarda dos Gigantes** *(Quebra de Armadura)* |
+| <img src="assets/sprites/towers/ballista_A.png" alt="Balista Caça-Dragões" width="64"> | **Balista Caça-Dragões** `3` | Sniper • Antiaéreo | *Lança do Sol* → **Relâmpago de Aurelian** *(Crítico / Anti-Lorde)* | *Seta Perfurante de Alvor* → **Lança da Lua Negra** *(Feixe Perfurante)* |
+| <img src="assets/sprites/towers/frost_A.png" alt="Obelisco da Geada" width="64"> | **Obelisco da Geada** `4` | Controle • Antiaéreo | *Prisão de Gelo Eterno* → **Lua Negra de Vesperia** *(Geada / Congelamento)* | *Selo da Gravidade* → **Singularidade do Eclipse** *(Recuo / Controle)* |
+| <img src="assets/sprites/towers/arcane_A.png" alt="Altar Arcano" width="64"> | **Altar Arcano** `5` | Especial • Antiaéreo | *Raio do Dragão Antigo* → **Tempestade de Vaelorax** *(Raio em Cadeia)* | *Flor da Podridão Escarlate* → **Cálice de Sanguis** *(Podridão Contagiosa)* |
+| <img src="assets/sprites/towers/shrine_B.png" alt="Santuário da Vigília" width="64"> | **Santuário da Vigília** `6` | Suporte • Economia • Quartel | *Catedral das Runas* → **Trono da Grande Runa** *(Aura + Runas)* | *Sino dos Cavaleiros Espectrais* → **Legião dos Cinza-Jurados** *(4 Cavaleiros + Ponto de Vigília)* |
 
 ---
 
@@ -78,7 +109,7 @@ Todo o projeto foi construído em **HTML5 Canvas, CSS3 e JavaScript puro**, com 
 Combinar torres de elementos complementares ativa reações especiais com dano bônus, efeitos visuais próprios e conquista dedicada (*Alquimista Elemental*):
 
 | Reação | Combinação | Efeito em Combate |
-| :--- | :--- | :--- |
+| --- | --- | --- |
 | **Estilhaçar** | `Geada / Congelado` + `Balista` ou `Morteiro` | **+35% de dano súbito** e estilhaços de gelo em área (`r = 58`) atingindo inimigos próximos. |
 | **Choque Térmico** | `Queimadura` + `Geada` *(em qualquer ordem)* | **Rompe 35% da armadura** por `6s` e dispara uma explosão instantânea de vapor escaldante. |
 | **Sangue Corrupto** | `Podridão Escarlate` + `Hemorragia` | **+45% de acúmulo** de Hemorragia e **+25% de dano** na detonação de sangramento. |
@@ -88,20 +119,16 @@ Combinar torres de elementos complementares ativa reações especiais com dano b
 
 ## Galeria de Senhores Caídos
 
-<div align="center">
-
-| <img src="assets/sprites/portraits/boss_executioner.png" width="88" alt="O Carrasco da Vila" /> | <img src="assets/sprites/portraits/boss_godrick.png" width="88" alt="Aldric, o Enxertado" /> | <img src="assets/sprites/portraits/boss_sulyvahn.png" width="88" alt="Pontífice Valerius" /> | <img src="assets/sprites/portraits/boss_rennala.png" width="88" alt="Selene, Rainha do Véu Lunar" /> | <img src="assets/sprites/portraits/boss_placidusax.png" width="88" alt="Dragão Vaelorax" /> | <img src="assets/sprites/portraits/boss_soul_of_cinder.png" width="88" alt="Soberano das Cinzas" /> | <img src="assets/sprites/portraits/boss_abyss_titan.png" width="88" alt="Valkor, o Colosso do Eclipse" /> |
+| <img src="assets/sprites/portraits/boss_executioner.png" alt="O Carrasco da Vila" width="96"> | <img src="assets/sprites/portraits/boss_godrick.png" alt="Aldric, o Enxertado" width="96"> | <img src="assets/sprites/portraits/boss_sulyvahn.png" alt="Pontífice Valerius" width="96"> | <img src="assets/sprites/portraits/boss_rennala.png" alt="Selene, Rainha do Véu Lunar" width="96"> | <img src="assets/sprites/portraits/boss_placidusax.png" alt="Dragão Vaelorax" width="96"> | <img src="assets/sprites/portraits/boss_soul_of_cinder.png" alt="Soberano das Cinzas" width="96"> | <img src="assets/sprites/portraits/boss_abyss_titan.png" alt="Valkor, o Colosso do Eclipse" width="96"> |
 | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | **O Carrasco** | **Aldric** | **Valerius** | **Selene** *(Voadora)* | **Vaelorax** *(Voador)* | **Soberano das Cinzas** | **Valkor** *(Fase XI)* |
-
-</div>
 
 ---
 
 ## Controles & Atalhos
 
 | Ação | Teclado (Desktop) | Celular / Toque |
-| :--- | :--- | :--- |
+| --- | --- | --- |
 | Selecionar Torre no Arsenal | `1` a `6` | Aba **Arsenal** → toque na torre |
 | Posicionar Torre / Encantamento / Vigília | Clique esquerdo no mapa | Toque e **arraste** no mapa → **Confirmar** |
 | Conjurar / Comprar Encantamentos | `Q` `W` `E` `R` | Aba **Encant.** → toque no ritual |
@@ -118,27 +145,10 @@ Combinar torres de elementos complementares ativa reações especiais com dano b
 ## Áudio e Trilha Sonora Procedural
 
 Sem arquivos `.mp3` pesados: toda a sonorização é sintetizada em tempo real via **Web Audio API**:
+
 - **`js/audio/music.js`**: 13 composições originais medievais/dark fantasy com reverb de catedral procedural, instrumentos sintetizados (*alaúde, harpa, celesta, flauta, órgão, cordas, coro, trompas, sinos e tímpanos*) e **camada dinâmica de intensidade** quando um Senhor Caído entra na arena.
 - **`js/audio/audio.js`**: efeitos sonoros de disparo, explosão, hemorragia, geada, upgrade, venda, vitória, derrota e entrada de chefe.
 - **Opções de Áudio & Save:** sliders independentes de **Volume da Música** e **Volume dos Efeitos (SFX)**, toggles de *Textos Flutuantes*, *Screen Shake* e *Auto-Onda*, além de **Exportar / Importar Save** (`VELKAR1:...`).
-
----
-
-## Como Jogar
-
-### Opção 1 — Abrir Direto no Navegador (Recomendado)
-Não há build, `npm install` nem servidor obrigatório:
-1. Clone ou baixe o repositório:
-   ```bash
-   git clone https://github.com/SEU-USUARIO/bastiao-das-cinzas.git
-   ```
-2. Abra o arquivo `index.html` com um duplo clique em qualquer navegador moderno (Chrome, Edge, Firefox ou Safari).
-
-### Opção 2 — Publicar no GitHub Pages (1 Clique)
-1. Suba este repositório para o GitHub.
-2. Acesse **Settings → Pages → Build and deployment**.
-3. Selecione **Deploy from a branch**, escolha `main` e pasta `/ (root)`.
-4. Seu jogo ficará acessível online em poucos segundos, inclusive para jogar no celular!
 
 ---
 
@@ -146,7 +156,7 @@ Não há build, `npm install` nem servidor obrigatório:
 
 Todos os módulos utilizam o namespace global `window.TD` e carregam em ordem determinística no `index.html` para garantir 100% de compatibilidade via `file://`:
 
-```text
+```
 tower-defense/
 ├── index.html                  # Ponto de entrada na raiz (pronto para GitHub Pages)
 ├── README.md                   # Esta documentação
