@@ -22,22 +22,39 @@
       this.tallProps = [];
       this.noisePattern = null;
       this.camera = {
-        mode: 'cover', // 'cover' (full-bleed mobile), 'fit' (overview), 'custom' (pinched)
+        mode: 'full', // 'full' (1x mapa inteiro preenchendo a arena/tela), 'zoom' (1.6x mobile), 'custom' (pinch/wheel)
+        rotated: false, // true no celular em retrato: mapa vertical 580x960 (sprites sempre em pé!)
+        zoom: 1,
+        zoomLevel: 1.6,
+        minZoom: 1,
+        maxZoom: 2.6,
+        baseScaleX: 1,
+        baseScaleY: 1,
+        scaleX: 1,
+        scaleY: 1,
+        spriteScale: 1,
         scale: 1,
         fitScale: 1,
-        coverScale: 1,
-        minScale: 0.35,
-        maxScale: 2.8,
+        mapW: this.width,
+        mapH: this.height,
+        fillX: 0,
+        fillY: 0,
+        fillW: this.width,
+        fillH: this.height,
         cx: this.width * 0.5,
         cy: this.height * 0.5,
         offsetX: 0,
         offsetY: 0,
+        drawOx: 0,
+        drawOy: 0,
         viewW: this.width,
         viewH: this.height,
         dpr: 1,
         isMobile: false,
         hudTop: 0,
-        hudBottom: 0
+        hudBottom: 0,
+        hudBarTop: 0,
+        dockBarBottom: 0
       };
       this.buildNoisePattern();
     }
@@ -46,28 +63,32 @@
       return window.innerWidth <= 960 || window.innerHeight <= 540;
     }
 
-    setCameraHudInsets(topPx, bottomPx) {
+    setCameraHudInsets(topPx, bottomPx, barTopPx, dockBottomPx) {
       this.camera.hudTop = Math.max(0, topPx || 0);
       this.camera.hudBottom = Math.max(0, bottomPx || 0);
-      this.clampCamera();
+      if (typeof barTopPx === 'number') this.camera.hudBarTop = Math.max(0, barTopPx);
+      if (typeof dockBottomPx === 'number') this.camera.dockBarBottom = Math.max(0, dockBottomPx);
+      this.syncViewport(false);
     }
 
     resetCamera(preferredMode = null) {
       const mobile = this.isMobileViewport();
       this.camera.isMobile = mobile;
-      this.camera.mode = preferredMode || (mobile ? 'cover' : 'fit');
-      this.camera.cx = this.width * 0.5;
-      this.camera.cy = this.height * 0.5;
+      this.camera.mode = preferredMode || 'full';
+      this.camera.zoom = 1;
       this.syncViewport(true);
     }
 
     toggleCameraViewMode() {
       if (!this.isMobileViewport()) return this.camera.mode;
-      const next = this.camera.mode === 'fit' ? 'cover' : 'fit';
-      this.camera.mode = next;
-      if (next === 'fit') {
-        this.camera.cx = this.width * 0.5;
-        this.camera.cy = this.height * 0.5;
+      if (this.camera.mode === 'full') {
+        this.camera.mode = 'zoom';
+        this.camera.zoom = this.camera.zoomLevel;
+      } else {
+        this.camera.mode = 'full';
+        this.camera.zoom = 1;
+        this.camera.cx = this.camera.mapW * 0.5;
+        this.camera.cy = this.camera.mapH * 0.5;
       }
       this.syncViewport(true);
       return this.camera.mode;
@@ -80,43 +101,39 @@
     canPanCamera() {
       if (!this.camera.isMobile) return false;
       const c = this.camera;
-      const mapW = this.width * c.scale;
-      const mapH = this.height * c.scale;
-      const clearH = Math.max(120, c.viewH - c.hudTop - c.hudBottom);
-      return mapW > c.viewW + 2 || mapH > clearH + 2;
+      const mapScreenW = c.mapW * c.scaleX;
+      const mapScreenH = c.mapH * c.scaleY;
+      return mapScreenW > c.fillW + 2 || mapScreenH > c.fillH + 2;
     }
 
     clampCamera() {
       const c = this.camera;
-      const mapW = this.width * c.scale;
-      const mapH = this.height * c.scale;
-      const top = c.isMobile ? c.hudTop : 0;
-      const bottom = c.isMobile ? c.hudBottom : 0;
-      const clearH = Math.max(100, c.viewH - top - bottom);
+      const mapScreenW = c.mapW * c.scaleX;
+      const mapScreenH = c.mapH * c.scaleY;
+      const refCenterX = c.fillX + c.fillW * 0.5;
+      const refCenterY = c.fillY + c.fillH * 0.5;
 
-      let ox = c.viewW * 0.5 - c.cx * c.scale;
-      let oy = (top + clearH * 0.5) - c.cy * c.scale;
+      let ox = refCenterX - c.cx * c.scaleX;
+      let oy = refCenterY - c.cy * c.scaleY;
 
-      if (mapW <= c.viewW) {
-        ox = (c.viewW - mapW) * 0.5;
+      if (mapScreenW <= c.fillW + 0.5) {
+        ox = c.fillX + (c.fillW - mapScreenW) * 0.5;
       } else {
-        const minOx = c.viewW - mapW;
-        const maxOx = 0;
-        ox = Math.max(minOx, Math.min(maxOx, ox));
+        ox = Math.max(c.fillX + c.fillW - mapScreenW, Math.min(c.fillX, ox));
       }
 
-      if (mapH <= clearH) {
-        oy = top + (clearH - mapH) * 0.5;
+      if (mapScreenH <= c.fillH + 0.5) {
+        oy = c.fillY + (c.fillH - mapScreenH) * 0.5;
       } else {
-        const minOy = c.viewH - bottom - mapH;
-        const maxOy = top;
-        oy = Math.max(minOy, Math.min(maxOy, oy));
+        oy = Math.max(c.fillY + c.fillH - mapScreenH, Math.min(c.fillY, oy));
       }
 
       c.offsetX = ox;
       c.offsetY = oy;
-      c.cx = (c.viewW * 0.5 - ox) / Math.max(0.001, c.scale);
-      c.cy = ((top + clearH * 0.5) - oy) / Math.max(0.001, c.scale);
+      c.drawOx = ox;
+      c.drawOy = oy;
+      c.cx = (refCenterX - ox) / Math.max(0.001, c.scaleX);
+      c.cy = (refCenterY - oy) / Math.max(0.001, c.scaleY);
     }
 
     syncViewport(forceScale = false) {
@@ -125,15 +142,17 @@
       const viewH = Math.max(1, this.canvas.clientHeight || this.height);
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const mobile = this.isMobileViewport();
+      const rotated = mobile && viewH > viewW;
       const targetBufW = Math.max(1, Math.round(viewW * dpr));
       const targetBufH = Math.max(1, Math.round(viewH * dpr));
 
+      const orientChanged = c.rotated !== rotated || c.isMobile !== mobile;
       const sizeChanged =
         this.canvas.width !== targetBufW ||
         this.canvas.height !== targetBufH ||
         Math.abs(c.viewW - viewW) > 1 ||
         Math.abs(c.viewH - viewH) > 1 ||
-        c.isMobile !== mobile;
+        orientChanged;
 
       if (this.canvas.width !== targetBufW) this.canvas.width = targetBufW;
       if (this.canvas.height !== targetBufH) this.canvas.height = targetBufH;
@@ -142,36 +161,75 @@
       c.viewH = viewH;
       c.dpr = dpr;
       c.isMobile = mobile;
-
-      const top = mobile ? c.hudTop : 0;
-      const bottom = mobile ? c.hudBottom : 0;
-      const clearH = Math.max(140, viewH - top - bottom);
-
-      c.fitScale = mobile
-        ? Math.min(viewW / this.width, clearH / this.height)
-        : Math.min(viewW / this.width, viewH / this.height);
-      c.coverScale = Math.max(viewW / this.width, viewH / this.height);
-      c.minScale = c.fitScale;
-      c.maxScale = Math.max(c.coverScale * 1.9, c.fitScale * 2.8);
+      c.rotated = rotated;
+      c.mapW = rotated ? this.height : this.width;
+      c.mapH = rotated ? this.width : this.height;
+      c.fitScale = Math.min(viewW / this.width, viewH / this.height);
 
       if (!mobile) {
-        c.scale = c.fitScale;
-        c.cx = this.width * 0.5;
-        c.cy = this.height * 0.5;
-      } else if (forceScale || sizeChanged || c.mode === 'cover' || c.mode === 'fit') {
-        if (c.mode === 'fit') {
-          c.scale = c.fitScale;
-          c.cx = this.width * 0.5;
-          c.cy = this.height * 0.5;
-        } else if (c.mode === 'cover') {
-          c.scale = c.coverScale;
-          if (forceScale) {
-            c.cx = this.width * 0.5;
-            c.cy = this.height * 0.5;
-          }
+        c.mode = 'full';
+        c.zoom = 1;
+        c.fillX = 0;
+        c.fillY = 0;
+        c.fillW = viewW;
+        c.fillH = viewH;
+        c.baseScaleX = c.fillW / c.mapW;
+        c.baseScaleY = c.fillH / c.mapH;
+      } else {
+        if (c.mode === 'fit' || c.mode === 'cover') c.mode = 'full';
+
+        if (rotated) {
+          // Retrato: mapa vertical 580x960 preenche 100% da área útil entre o HUD superior e o dock inferior
+          const topBar = Math.min(viewH * 0.16, Math.max(0, c.hudBarTop || 0));
+          const botBar = Math.min(viewH * 0.22, Math.max(0, c.dockBarBottom || 0));
+          c.fillX = 0;
+          c.fillW = viewW;
+          c.fillY = topBar;
+          c.fillH = Math.max(140, viewH - topBar - botBar);
         } else {
-          c.scale = Math.max(c.minScale, Math.min(c.maxScale, c.scale || c.coverScale));
+          // Paisagem: mapa horizontal 960x580 preenche toda a tela; margens naturais de grama encaixam sob HUD/dock
+          const topBar = Math.min(viewH * 0.18, Math.max(0, c.hudBarTop || 0));
+          const botBar = Math.min(viewH * 0.25, Math.max(0, c.dockBarBottom || 0));
+          const topBleed = Math.min(topBar * 0.65, 22);
+          const botBleed = botBar > 0 ? Math.min(botBar * 0.55, 34) : 0;
+          c.fillX = 0;
+          c.fillW = viewW;
+          c.fillY = Math.max(0, topBar - topBleed);
+          c.fillH = Math.max(140, viewH - c.fillY - Math.max(0, botBar - botBleed));
         }
+
+        c.baseScaleX = c.fillW / c.mapW;
+        c.baseScaleY = c.fillH / c.mapH;
+
+        if (forceScale || orientChanged || c.mode === 'full') {
+          if (c.mode === 'zoom') {
+            c.zoom = c.zoomLevel;
+          } else if (c.mode === 'full') {
+            c.zoom = 1;
+          } else {
+            c.zoom = Math.max(c.minZoom, Math.min(c.maxZoom, c.zoom || 1));
+          }
+        } else if (c.mode === 'zoom') {
+          c.zoom = c.zoomLevel;
+        } else {
+          c.zoom = Math.max(c.minZoom, Math.min(c.maxZoom, c.zoom || 1));
+        }
+      }
+
+      c.scaleX = c.baseScaleX * c.zoom;
+      c.scaleY = c.baseScaleY * c.zoom;
+      c.spriteScale =
+        Math.abs(c.scaleX - c.scaleY) < 0.001
+          ? c.scaleX
+          : Math.min(c.scaleX, c.scaleY) * 0.55 + Math.sqrt(c.scaleX * c.scaleY) * 0.45;
+      c.scale = c.spriteScale;
+
+      if (!mobile || forceScale || orientChanged || c.mode === 'full') {
+        c.cx = c.mapW * 0.5;
+        c.cy = c.mapH * 0.5;
+      } else if (sizeChanged) {
+        c.cx = Math.max(0, Math.min(c.mapW, c.cx));
+        c.cy = Math.max(0, Math.min(c.mapH, c.cy));
       }
 
       this.clampCamera();
@@ -179,42 +237,217 @@
 
     panByScreenDelta(dx, dy) {
       const c = this.camera;
-      if (!c.isMobile || !c.scale) return;
-      c.cx -= dx / c.scale;
-      c.cy -= dy / c.scale;
+      if (!c.isMobile || !c.scaleX || !c.scaleY) return;
+      c.cx -= dx / c.scaleX;
+      c.cy -= dy / c.scaleY;
       this.clampCamera();
     }
 
     zoomAtScreenPoint(factor, localX, localY) {
       const c = this.camera;
-      if (!c.isMobile || !c.scale || !factor || !Number.isFinite(factor)) return;
-      const worldX = (localX - c.offsetX) / c.scale;
-      const worldY = (localY - c.offsetY) / c.scale;
-      const nextScale = Math.max(c.minScale, Math.min(c.maxScale, c.scale * factor));
-      c.scale = nextScale;
-      if (Math.abs(nextScale - c.minScale) < 0.015) {
-        c.mode = 'fit';
-      } else if (Math.abs(nextScale - c.coverScale) < 0.025) {
-        c.mode = 'cover';
+      if (!c.isMobile || !c.scaleX || !c.scaleY || !factor || !Number.isFinite(factor)) return;
+      const mx = (localX - c.offsetX) / c.scaleX;
+      const my = (localY - c.offsetY) / c.scaleY;
+      const nextZoom = Math.max(c.minZoom, Math.min(c.maxZoom, c.zoom * factor));
+      c.zoom = nextZoom;
+      c.scaleX = c.baseScaleX * nextZoom;
+      c.scaleY = c.baseScaleY * nextZoom;
+      c.spriteScale =
+        Math.abs(c.scaleX - c.scaleY) < 0.001
+          ? c.scaleX
+          : Math.min(c.scaleX, c.scaleY) * 0.55 + Math.sqrt(c.scaleX * c.scaleY) * 0.45;
+      c.scale = c.spriteScale;
+
+      if (nextZoom <= 1.02) {
+        c.zoom = 1;
+        c.scaleX = c.baseScaleX;
+        c.scaleY = c.baseScaleY;
+        c.spriteScale =
+          Math.abs(c.scaleX - c.scaleY) < 0.001
+            ? c.scaleX
+            : Math.min(c.scaleX, c.scaleY) * 0.55 + Math.sqrt(c.scaleX * c.scaleY) * 0.45;
+        c.scale = c.spriteScale;
+        c.mode = 'full';
+      } else if (Math.abs(nextZoom - c.zoomLevel) < 0.04) {
+        c.mode = 'zoom';
       } else {
         c.mode = 'custom';
       }
-      const nextOx = localX - worldX * nextScale;
-      const nextOy = localY - worldY * nextScale;
-      const top = c.hudTop;
-      const clearH = Math.max(100, c.viewH - top - c.hudBottom);
-      c.cx = (c.viewW * 0.5 - nextOx) / nextScale;
-      c.cy = ((top + clearH * 0.5) - nextOy) / nextScale;
+
+      const nextOx = localX - mx * c.scaleX;
+      const nextOy = localY - my * c.scaleY;
+      const refCenterX = c.fillX + c.fillW * 0.5;
+      const refCenterY = c.fillY + c.fillH * 0.5;
+      c.cx = (refCenterX - nextOx) / Math.max(0.001, c.scaleX);
+      c.cy = (refCenterY - nextOy) / Math.max(0.001, c.scaleY);
       this.clampCamera();
+    }
+
+    worldToScreen(wx, wy, withShake = false) {
+      const c = this.camera;
+      const ox = withShake ? c.drawOx : c.offsetX;
+      const oy = withShake ? c.drawOy : c.offsetY;
+      if (c.rotated) {
+        return {
+          x: ox + (this.height - wy) * c.scaleX,
+          y: oy + wx * c.scaleY
+        };
+      }
+      return {
+        x: ox + wx * c.scaleX,
+        y: oy + wy * c.scaleY
+      };
     }
 
     screenToWorld(localX, localY) {
       const c = this.camera;
-      if (!c.scale) return { x: -1, y: -1 };
+      if (!c.scaleX || !c.scaleY) return { x: -1, y: -1 };
+      const mx = (localX - c.offsetX) / c.scaleX;
+      const my = (localY - c.offsetY) / c.scaleY;
+      if (c.rotated) {
+        return {
+          x: my,
+          y: this.height - mx
+        };
+      }
       return {
-        x: (localX - c.offsetX) / c.scale,
-        y: (localY - c.offsetY) / c.scale
+        x: mx,
+        y: my
       };
+    }
+
+    worldAngleToScreen(angle) {
+      const c = this.camera;
+      const dx = Math.cos(angle || 0);
+      const dy = Math.sin(angle || 0);
+      if (c.rotated) {
+        return Math.atan2(dx * c.scaleY, -dy * c.scaleX);
+      }
+      return Math.atan2(dy * c.scaleY, dx * c.scaleX);
+    }
+
+    applyWorldTransform(ctx, drawOx, drawOy) {
+      const c = this.camera;
+      const dpr = c.dpr;
+      if (c.rotated) {
+        ctx.setTransform(
+          0,
+          c.scaleY * dpr,
+          -c.scaleX * dpr,
+          0,
+          (drawOx + this.height * c.scaleX) * dpr,
+          drawOy * dpr
+        );
+      } else {
+        ctx.setTransform(
+          c.scaleX * dpr,
+          0,
+          0,
+          c.scaleY * dpr,
+          drawOx * dpr,
+          drawOy * dpr
+        );
+      }
+    }
+
+    withUprightAt(ctx, wx, wy, drawFn) {
+      const c = this.camera;
+      const sp = this.worldToScreen(wx, wy, true);
+      const s = c.spriteScale * c.dpr;
+      ctx.save();
+      ctx.setTransform(
+        s,
+        0,
+        0,
+        s,
+        (sp.x - wx * c.spriteScale) * c.dpr,
+        (sp.y - wy * c.spriteScale) * c.dpr
+      );
+      drawFn(ctx);
+      ctx.restore();
+    }
+
+    drawHudEdgeBleed(ctx, drawOx, drawOy) {
+      const c = this.camera;
+      const dpr = c.dpr;
+      const mapScreenW = c.mapW * c.scaleX;
+      const mapScreenH = c.mapH * c.scaleY;
+
+      if (!c.isMobile) {
+        // No desktop, preenche eventuais frestas de screen shake ou arredondamento de DPR sem nunca expor borda preta
+        const canvasCssW = this.canvas.width / Math.max(0.001, dpr);
+        const canvasCssH = this.canvas.height / Math.max(0.001, dpr);
+        const leftGap = Math.max(0, drawOx);
+        const rightStart = drawOx + mapScreenW;
+        const rightGap = Math.max(0, canvasCssW - rightStart);
+        const topGap = Math.max(0, drawOy);
+        const botStart = drawOy + mapScreenH;
+        const botGap = Math.max(0, canvasCssH - botStart);
+        if (leftGap <= 0.01 && rightGap <= 0.01 && topGap <= 0.01 && botGap <= 0.01) return;
+
+        ctx.save();
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        if (topGap > 0.01) {
+          ctx.drawImage(this.bgCache, 0, 0, this.width, 4, 0, 0, canvasCssW, topGap + 1.5);
+        }
+        if (botGap > 0.01) {
+          ctx.drawImage(this.bgCache, 0, this.height - 4, this.width, 4, 0, botStart - 1.5, canvasCssW, botGap + 2);
+        }
+        if (leftGap > 0.01) {
+          ctx.drawImage(this.bgCache, 0, 0, 4, this.height, 0, 0, leftGap + 1.5, canvasCssH);
+        }
+        if (rightGap > 0.01) {
+          ctx.drawImage(this.bgCache, this.width - 4, 0, 4, this.height, rightStart - 1.5, 0, rightGap + 2, canvasCssH);
+        }
+        ctx.restore();
+        return;
+      }
+
+      // Extensão discreta apenas atrás das barras foscas do HUD superior e dock inferior
+      const topGap = drawOy;
+      const botStart = drawOy + mapScreenH;
+      const botGap = c.viewH - botStart;
+      if (topGap <= 0.5 && botGap <= 0.5) return;
+
+      ctx.save();
+      if (c.rotated) {
+        if (topGap > 0.5) {
+          ctx.save();
+          ctx.setTransform(
+            0,
+            (topGap / 4) * dpr,
+            -c.scaleX * dpr,
+            0,
+            (drawOx + this.height * c.scaleX) * dpr,
+            0
+          );
+          ctx.drawImage(this.bgCache, 0, 0, 4, this.height, 0, 0, 4, this.height);
+          ctx.restore();
+        }
+        if (botGap > 0.5) {
+          ctx.save();
+          ctx.setTransform(
+            0,
+            (botGap / 4) * dpr,
+            -c.scaleX * dpr,
+            0,
+            (drawOx + this.height * c.scaleX) * dpr,
+            botStart * dpr
+          );
+          ctx.drawImage(this.bgCache, this.width - 4, 0, 4, this.height, 0, 0, 4, this.height);
+          ctx.restore();
+        }
+      } else {
+        if (topGap > 0.5) {
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          ctx.drawImage(this.bgCache, 0, 0, this.width, 4, drawOx, 0, mapScreenW, topGap + 1);
+        }
+        if (botGap > 0.5) {
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          ctx.drawImage(this.bgCache, 0, this.height - 4, this.width, 4, drawOx, botStart - 1, mapScreenW, botGap + 1);
+        }
+      }
+      ctx.restore();
     }
 
     buildNoisePattern() {
@@ -336,14 +569,6 @@
           }
         }
         ctx.restore();
-        // Vinheta cinematográfica sutil para unificar cenário, props e entidades
-        const vig = ctx.createRadialGradient(w * 0.5, h * 0.5, h * 0.38, w * 0.5, h * 0.5, w * 0.66);
-        vig.addColorStop(0, 'rgba(0,0,0,0)');
-        vig.addColorStop(0.76, 'rgba(6,5,4,0.16)');
-        vig.addColorStop(1, 'rgba(5,4,3,0.48)');
-        ctx.fillStyle = vig;
-        ctx.fillRect(0, 0, w, h);
-
         return;
       }
 
@@ -636,14 +861,6 @@
         ctx.fillRect(0, 0, w, h);
         ctx.restore();
       }
-
-      // 6. Vinheta cinematográfica escura nas bordas (Chiaroscuro Soulsborne)
-      const vig = ctx.createRadialGradient(w * 0.5, h * 0.5, h * 0.36, w * 0.5, h * 0.5, w * 0.65);
-      vig.addColorStop(0, 'rgba(0,0,0,0)');
-      vig.addColorStop(0.75, 'rgba(5,4,8,0.22)');
-      vig.addColorStop(1, 'rgba(4,3,7,0.62)');
-      ctx.fillStyle = vig;
-      ctx.fillRect(0, 0, w, h);
     }
 
     render(engine, nowSec) {
@@ -672,21 +889,31 @@
         sy = (Math.random() * 2 - 1) * mag;
       }
 
-      const dprScale = cam.scale * cam.dpr;
-      ctx.setTransform(
-        dprScale,
-        0,
-        0,
-        dprScale,
-        (cam.offsetX + sx * cam.scale) * cam.dpr,
-        (cam.offsetY + sy * cam.scale) * cam.dpr
-      );
+      const dpr = cam.dpr;
+      let drawOx = cam.offsetX + sx * cam.spriteScale;
+      let drawOy = cam.offsetY + sy * cam.spriteScale;
+      const mapScreenW = cam.mapW * cam.scaleX;
+      const mapScreenH = cam.mapH * cam.scaleY;
+      if (cam.isMobile) {
+        if (mapScreenW > cam.viewW + 1) drawOx = Math.max(cam.viewW - mapScreenW, Math.min(0, drawOx));
+        else drawOx = cam.offsetX;
+        if (mapScreenH > cam.viewH + 1) drawOy = Math.max(cam.viewH - mapScreenH, Math.min(0, drawOy));
+      }
+      cam.drawOx = drawOx;
+      cam.drawOy = drawOy;
 
+      // Extensão discreta apenas atrás das barras translúcidas do HUD superior e dock inferior
+      this.drawHudEdgeBleed(ctx, drawOx, drawOy);
+
+      // Clip exato na área do mapa (em pixels de tela, mantido entre transformações de terreno e sprites em pé)
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.beginPath();
-      ctx.rect(0, 0, this.width, this.height);
+      ctx.rect(drawOx * dpr, drawOy * dpr, mapScreenW * dpr, mapScreenH * dpr);
       ctx.clip();
 
-      // 1. Terreno estático 2.5D cacheado
+      // 1. Terreno estático 2.5D cacheado + elementos ancorados no solo (espaço do mundo)
+      this.applyWorldTransform(ctx, drawOx, drawOy);
+
       ctx.drawImage(this.bgCache, 0, 0);
 
       // 2. Efeitos de cenário animados no solo (círculos arcanos, vórtices, lagoas de podridão/lava)
@@ -729,7 +956,7 @@
         }
       }
 
-      // 5. Auras no chão de Santuários + Alcance da torre selecionada
+      // 5. Auras no chão de Santuários + Alcance da torre selecionada (em espaço do mundo = alcance real)
       for (const t of engine.towers) {
         if (t.type === 'shrine') {
           const pulse = 0.075 + 0.035 * Math.sin(nowSec * 3);
@@ -764,128 +991,159 @@
         }
       }
 
-      // 5B. Retículo de seleção do inimigo inspecionado
+      // 5B. Retículo de seleção do inimigo inspecionado (sempre em pé e 1:1)
       if (engine.selectedEnemy && engine.selectedEnemy.hp > 0) {
-        this.drawSelectedEnemyReticle(ctx, engine.selectedEnemy, nowSec);
+        this.withUprightAt(ctx, engine.selectedEnemy.x, engine.selectedEnemy.y, () => {
+          this.drawSelectedEnemyReticle(ctx, engine.selectedEnemy, nowSec);
+        });
       }
 
-      // 6. LISTA DE RENDERIZAÇÃO COM Y-SORTING (Profundidade 2.5D Real!)
-      // Props altos, Torres, Espíritos, Fogueira e Inimigos Terrestres são ordenados por Y
+      // 6. LISTA DE RENDERIZAÇÃO COM Y-SORTING (Profundidade 2.5D Real — no retrato ordena por X = vertical da tela!)
       const renderables = [];
+      const depthKey = (obj) => (cam.rotated ? obj.x : obj.y);
 
       for (const prop of this.tallProps) {
-        renderables.push({ y: prop.y, kind: 'prop', obj: prop });
+        renderables.push({ y: depthKey(prop), kind: 'prop', obj: prop });
       }
       for (const t of engine.towers) {
-        renderables.push({ y: t.y, kind: 'tower', obj: t });
+        renderables.push({ y: depthKey(t), kind: 'tower', obj: t });
       }
       for (const s of engine.summons) {
-        renderables.push({ y: s.y, kind: 'summon', obj: s });
+        renderables.push({ y: depthKey(s), kind: 'summon', obj: s });
       }
-      renderables.push({ y: stage.bonfire.y, kind: 'bonfire', obj: stage.bonfire });
+      renderables.push({ y: depthKey(stage.bonfire), kind: 'bonfire', obj: stage.bonfire });
 
       const airEnemies = [];
       for (const e of engine.enemies) {
         if (e.flying) airEnemies.push(e);
-        else renderables.push({ y: e.y, kind: 'enemy', obj: e });
+        else renderables.push({ y: depthKey(e), kind: 'enemy', obj: e });
       }
 
       renderables.sort((a, b) => a.y - b.y);
 
+      const drawEnemyUpright = (e) => {
+        const origFacing = e.facing;
+        if (cam.rotated) {
+          const sinA = Math.sin(e.moveAngle || 0);
+          if (Math.abs(sinA) > 0.2) e.facing = sinA > 0 ? -1 : 1;
+        }
+        this.withUprightAt(ctx, e.x, e.y, () => {
+          TD.art.drawMonster25D(ctx, e, nowSec);
+        });
+        e.facing = origFacing;
+      };
+
       for (const item of renderables) {
         if (item.kind === 'prop') {
-          TD.art.drawProp25D(ctx, item.obj, stage, nowSec);
+          this.withUprightAt(ctx, item.obj.x, item.obj.y, () => {
+            TD.art.drawProp25D(ctx, item.obj, stage, nowSec);
+          });
         } else if (item.kind === 'tower') {
           const t = item.obj;
-          TD.art.drawTower25D(ctx, t, nowSec, {
-            selected: engine.selectedTower === t,
-            buffed: t.buffed || engine.goldenVowTimer > 0
+          const origAngle = t.angle;
+          if (cam.rotated) t.angle = (origAngle || 0) + Math.PI * 0.5;
+          this.withUprightAt(ctx, t.x, t.y, () => {
+            TD.art.drawTower25D(ctx, t, nowSec, {
+              selected: engine.selectedTower === t,
+              buffed: t.buffed || engine.goldenVowTimer > 0
+            });
           });
+          t.angle = origAngle;
         } else if (item.kind === 'summon') {
-          TD.art.drawSummon25D(ctx, item.obj, nowSec);
+          this.withUprightAt(ctx, item.obj.x, item.obj.y, () => {
+            TD.art.drawSummon25D(ctx, item.obj, nowSec);
+          });
         } else if (item.kind === 'bonfire') {
-          this.drawBonfire(ctx, item.obj, engine.lives, engine.maxLives, nowSec);
+          this.withUprightAt(ctx, item.obj.x, item.obj.y, () => {
+            this.drawBonfire(ctx, item.obj, engine.lives, engine.maxLives, nowSec);
+          });
         } else if (item.kind === 'enemy') {
-          TD.art.drawMonster25D(ctx, item.obj, nowSec);
+          drawEnemyUpright(item.obj);
         }
       }
 
-      // 7. Inimigos Voadores (sempre acima das torres/estruturas, ordenados por Y)
-      airEnemies.sort((a, b) => a.y - b.y);
+      // 7. Inimigos Voadores (sempre acima das torres/estruturas)
+      airEnemies.sort((a, b) => depthKey(a) - depthKey(b));
       for (const e of airEnemies) {
-        TD.art.drawMonster25D(ctx, e, nowSec);
+        drawEnemyUpright(e);
       }
 
-      // 8. Projéteis, Raios, Telegrafia do Colosso & Partículas de Impacto
+      // 8. Projéteis, Raios, Telegrafia do Colosso & Partículas de Impacto (em tela, 1:1 sem distorcer)
+      ctx.save();
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const ss = cam.spriteScale;
       for (const e of engine.enemies) {
         if (e.hp > 0 && e.smashTarget && e.smashCharge > 0) {
           const tgt = e.smashTarget;
           const pct = Math.min(1, e.smashCharge / Math.max(0.1, e.smashWindup || 0.8));
+          const p1 = this.worldToScreen(e.x, e.y, true);
+          const p2 = this.worldToScreen(tgt.x, tgt.y, true);
           ctx.save();
           ctx.strokeStyle = `rgba(239, 68, 68, ${0.35 + pct * 0.65})`;
-          ctx.lineWidth = 2 + pct * 3.5;
-          ctx.setLineDash([7, 5]);
+          ctx.lineWidth = (2 + pct * 3.5) * ss;
+          ctx.setLineDash([7 * ss, 5 * ss]);
           ctx.beginPath();
-          ctx.moveTo(e.x, e.y - 38);
-          ctx.lineTo(tgt.x, tgt.y - 14);
+          ctx.moveTo(p1.x, p1.y - 38 * ss);
+          ctx.lineTo(p2.x, p2.y - 14 * ss);
           ctx.stroke();
           ctx.setLineDash([]);
           ctx.strokeStyle = `rgba(254, 215, 102, ${0.45 + pct * 0.55})`;
-          ctx.lineWidth = 2;
+          ctx.lineWidth = 2 * ss;
           ctx.beginPath();
-          ctx.arc(tgt.x, tgt.y - 8, 30 * (1 - pct * 0.55), 0, Math.PI * 2);
+          ctx.arc(p2.x, p2.y - 8 * ss, 30 * (1 - pct * 0.55) * ss, 0, Math.PI * 2);
           ctx.stroke();
           ctx.restore();
         }
       }
+      ctx.restore();
+
       for (const p of engine.projectiles) {
         this.drawProjectile(ctx, p);
       }
       for (const fx of engine.effects) {
         this.drawEffect(ctx, fx);
       }
-      if (engine.particles) {
+      if (engine.particles && engine.particles.length > 0) {
+        ctx.save();
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         for (const pt of engine.particles) {
           const a = Math.max(0, Math.min(1, pt.life / pt.maxLife));
-          ctx.save();
+          const sp = this.worldToScreen(pt.x, pt.y, true);
           ctx.globalAlpha = a;
           ctx.fillStyle = pt.color;
           ctx.beginPath();
-          ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+          ctx.arc(sp.x, sp.y, pt.size * ss, 0, Math.PI * 2);
           ctx.fill();
-          ctx.restore();
+        }
+        ctx.restore();
+      }
+
+      if (engine.globalFrostTimer > 0 || engine.goldenVowTimer > 0) {
+        this.applyWorldTransform(ctx, drawOx, drawOy);
+        if (engine.globalFrostTimer > 0) {
+          ctx.fillStyle = 'rgba(56, 189, 248, 0.14)';
+          ctx.fillRect(0, 0, this.width, this.height);
+        }
+        if (engine.goldenVowTimer > 0) {
+          ctx.strokeStyle = 'rgba(250, 204, 21, 0.48)';
+          ctx.lineWidth = 6;
+          ctx.strokeRect(3, 3, this.width - 6, this.height - 6);
         }
       }
 
-      // 9. Atmosfera Cinematográfica Soulsborne: Névoa Volumétrica, Raios de Luz, Iluminação Dinâmica e Clima
-      this.drawAtmosphericFog(ctx, engine.paused ? 0 : 0.016);
-      this.drawGodRays(ctx, stage, nowSec);
-      this.drawDynamicLighting(ctx, engine, stage, nowSec);
-      this.drawWeather(ctx, stage, engine.paused ? 0 : 0.016, nowSec);
-
-      if (engine.globalFrostTimer > 0) {
-        ctx.fillStyle = 'rgba(56, 189, 248, 0.14)';
-        ctx.fillRect(0, 0, this.width, this.height);
-      }
-      if (engine.goldenVowTimer > 0) {
-        ctx.strokeStyle = 'rgba(250, 204, 21, 0.48)';
-        ctx.lineWidth = 6;
-        ctx.strokeRect(3, 3, this.width - 6, this.height - 6);
-      }
-
-      // 10. Textos Flutuantes (Tipografia serifada de fantasia sombria)
+      // 10. Textos Flutuantes (sempre em pé e legíveis)
       for (const ft of engine.floatingTexts) {
         const alpha = Math.max(0, Math.min(1, ft.life / ft.maxLife));
-        ctx.save();
-        ctx.globalAlpha = alpha;
-        ctx.font = ft.bold ? '700 12px "Cinzel", Georgia, serif' : '600 11px "Cinzel", Georgia, serif';
-        ctx.textAlign = 'center';
-        ctx.lineWidth = 3;
-        ctx.strokeStyle = 'rgba(6, 5, 4, 0.88)';
-        ctx.strokeText(ft.text, ft.x, ft.y);
-        ctx.fillStyle = ft.color;
-        ctx.fillText(ft.text, ft.x, ft.y);
-        ctx.restore();
+        this.withUprightAt(ctx, ft.x, ft.y, () => {
+          ctx.globalAlpha = alpha;
+          ctx.font = ft.bold ? '700 12px "Cinzel", Georgia, serif' : '600 11px "Cinzel", Georgia, serif';
+          ctx.textAlign = 'center';
+          ctx.lineWidth = 3;
+          ctx.strokeStyle = 'rgba(6, 5, 4, 0.88)';
+          ctx.strokeText(ft.text, ft.x, ft.y);
+          ctx.fillStyle = ft.color;
+          ctx.fillText(ft.text, ft.x, ft.y);
+        });
       }
 
       // 11. Fantasma 2.5D de construção, mira de habilidade ou Ponto de Vigília (Mouse ou Prévia por Toque)
@@ -896,6 +1154,7 @@
       if (previewPt) {
         const px = previewPt.x;
         const py = previewPt.y;
+        this.applyWorldTransform(ctx, drawOx, drawOy);
         if (engine.settingRallyTower) {
           const rt = engine.settingRallyTower;
           const res = engine.resolveRallyPoint(rt, px, py);
@@ -934,51 +1193,72 @@
 
           this.drawRangeCircle(ctx, px, py, preset.stats.range, stroke, fill);
 
-          ctx.save();
-          ctx.globalAlpha = ok ? 0.9 : 0.48;
-          TD.art.drawTower25D(
-            ctx,
-            {
-              type: def.id,
-              x: px,
-              y: py,
-              level: preset.level,
-              branch: preset.branch,
-              angle: 0,
-              recoil: 0,
-              muzzleFlash: 0,
-              id: 0
-            },
-            nowSec,
-            { hidePips: preset.level === 1 }
-          );
-          ctx.globalAlpha = 0.96;
-          ctx.font = '600 10.5px "Cinzel", Georgia, serif';
-          ctx.textAlign = 'center';
-          const tag = isInf ? `${preset.badge} • ∞` : `${preset.badge} • ${preset.directCost} Runas`;
-          const tw = ctx.measureText(tag).width + 14;
-          ctx.fillStyle = 'rgba(12, 10, 8, 0.92)';
-          ctx.fillRect(px - tw / 2, py + 18, tw, 18);
-          ctx.strokeStyle = ok ? '#bfa05a' : '#c43b43';
-          ctx.lineWidth = 1;
-          ctx.strokeRect(px - tw / 2, py + 18, tw, 18);
-          ctx.fillStyle = ok ? '#e4cb8d' : '#e4a4a8';
-          ctx.fillText(tag, px, py + 30.5);
+          this.withUprightAt(ctx, px, py, () => {
+            ctx.globalAlpha = ok ? 0.9 : 0.48;
+            TD.art.drawTower25D(
+              ctx,
+              {
+                type: def.id,
+                x: px,
+                y: py,
+                level: preset.level,
+                branch: preset.branch,
+                angle: 0,
+                recoil: 0,
+                muzzleFlash: 0,
+                id: 0
+              },
+              nowSec,
+              { hidePips: preset.level === 1 }
+            );
+            ctx.globalAlpha = 0.96;
+            ctx.font = '600 10.5px "Cinzel", Georgia, serif';
+            ctx.textAlign = 'center';
+            const tag = isInf ? `${preset.badge} • ∞` : `${preset.badge} • ${preset.directCost} Runas`;
+            const tw = ctx.measureText(tag).width + 14;
+            ctx.fillStyle = 'rgba(12, 10, 8, 0.92)';
+            ctx.fillRect(px - tw / 2, py + 18, tw, 18);
+            ctx.strokeStyle = ok ? '#bfa05a' : '#c43b43';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(px - tw / 2, py + 18, tw, 18);
+            ctx.fillStyle = ok ? '#e4cb8d' : '#e4a4a8';
+            ctx.fillText(tag, px, py + 30.5);
 
-          if (!ok) {
-            ctx.strokeStyle = '#c43b43';
-            ctx.lineWidth = 2.4;
-            ctx.beginPath();
-            ctx.moveTo(px - 13, py - 13);
-            ctx.lineTo(px + 13, py + 13);
-            ctx.moveTo(px + 13, py - 13);
-            ctx.lineTo(px - 13, py + 13);
-            ctx.stroke();
-          }
-          ctx.restore();
+            if (!ok) {
+              ctx.strokeStyle = '#c43b43';
+              ctx.lineWidth = 2.4;
+              ctx.beginPath();
+              ctx.moveTo(px - 13, py - 13);
+              ctx.lineTo(px + 13, py + 13);
+              ctx.moveTo(px + 13, py - 13);
+              ctx.lineTo(px - 13, py + 13);
+              ctx.stroke();
+            }
+          });
         }
       }
 
+      // 12. Atmosfera na arena (névoa no mundo; raios de luz, iluminação da Pira e clima em tela para sempre caírem/subirem na vertical!)
+      this.applyWorldTransform(ctx, drawOx, drawOy);
+      this.drawAtmosphericFog(ctx, engine.paused ? 0 : 0.016);
+      this.drawGodRays(ctx, stage, nowSec);
+      this.drawDynamicLighting(ctx, engine, stage, nowSec);
+      this.drawWeather(ctx, stage, engine.paused ? 0 : 0.016, nowSec);
+
+      ctx.restore();
+
+      // 13. Vinheta cinematográfica unificada em toda a viewport (Chiaroscuro Soulsborne)
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      const cw = this.canvas.width;
+      const ch = this.canvas.height;
+      const diagR = Math.hypot(cw, ch) * 0.56;
+      const vig = ctx.createRadialGradient(cw * 0.5, ch * 0.5, Math.min(cw, ch) * 0.36, cw * 0.5, ch * 0.5, diagR);
+      vig.addColorStop(0, 'rgba(0,0,0,0)');
+      vig.addColorStop(0.76, 'rgba(6,5,4,0.16)');
+      vig.addColorStop(1, 'rgba(4,3,3,0.44)');
+      ctx.fillStyle = vig;
+      ctx.fillRect(0, 0, cw, ch);
       ctx.restore();
     }
 
@@ -986,61 +1266,67 @@
       const col = isValid ? '#34d399' : '#f87171';
       const glow = isValid ? 'rgba(52, 211, 153, 0.32)' : 'rgba(248, 113, 113, 0.30)';
       const wave = Math.sin(nowSec * 5.2) * 2.5;
-      ctx.save();
+      const cam = this.camera;
+      const dpr = cam.dpr;
+      const ss = cam.spriteScale;
+      const tp = this.worldToScreen(tower.x, tower.y, true);
+      const rp = this.worldToScreen(rx, ry, true);
 
-      // Linha pontilhada ligando o Santuário ao Ponto de Vigília
+      // Linha pontilhada ligando o Santuário ao Ponto de Vigília em espaço de tela
+      ctx.save();
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.strokeStyle = isValid ? 'rgba(52, 211, 153, 0.58)' : 'rgba(248, 113, 113, 0.55)';
-      ctx.lineWidth = 1.6;
-      ctx.setLineDash([5, 5]);
+      ctx.lineWidth = 1.6 * ss;
+      ctx.setLineDash([5 * ss, 5 * ss]);
       ctx.beginPath();
-      ctx.moveTo(tower.x, tower.y - 8);
-      ctx.lineTo(rx, ry);
+      ctx.moveTo(tp.x, tp.y - 8 * ss);
+      ctx.lineTo(rp.x, rp.y);
       ctx.stroke();
       ctx.setLineDash([]);
-
-      // Halo no solo
-      ctx.fillStyle = glow;
-      ctx.beginPath();
-      ctx.ellipse(rx, ry + 2, 16, 9, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = col;
-      ctx.lineWidth = 1.4;
-      ctx.beginPath();
-      ctx.ellipse(rx, ry + 2, 14, 8, 0, 0, Math.PI * 2);
-      ctx.stroke();
-
-      // Haste e flâmula espectral
-      ctx.strokeStyle = '#f3ead8';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(rx, ry + 1);
-      ctx.lineTo(rx, ry - 26);
-      ctx.stroke();
-
-      ctx.fillStyle = col;
-      ctx.beginPath();
-      ctx.moveTo(rx, ry - 25);
-      ctx.lineTo(rx + 17, ry - 20 + wave * 0.45);
-      ctx.lineTo(rx + 12, ry - 15 + wave * 0.25);
-      ctx.lineTo(rx, ry - 12);
-      ctx.closePath();
-      ctx.fill();
-
-      if (isPreview) {
-        ctx.font = '700 10px "Cinzel", Georgia, serif';
-        ctx.textAlign = 'center';
-        const lbl = isValid ? 'PONTO DE VIGÍLIA' : 'FORA DA ROTA / ALCANCE';
-        const tw = ctx.measureText(lbl).width + 12;
-        ctx.fillStyle = 'rgba(10, 9, 8, 0.92)';
-        ctx.fillRect(rx - tw / 2, ry + 12, tw, 16);
-        ctx.strokeStyle = col;
-        ctx.lineWidth = 1;
-        ctx.strokeRect(rx - tw / 2, ry + 12, tw, 16);
-        ctx.fillStyle = isValid ? '#a7f3d0' : '#fca5a5';
-        ctx.fillText(lbl, rx, ry + 23.5);
-      }
-
       ctx.restore();
+
+      // Halo, estandarte e rótulo sempre em pé e 1:1
+      this.withUprightAt(ctx, rx, ry, () => {
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.ellipse(rx, ry + 2, 16, 9, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.ellipse(rx, ry + 2, 14, 8, 0, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#f3ead8';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(rx, ry + 1);
+        ctx.lineTo(rx, ry - 26);
+        ctx.stroke();
+
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.moveTo(rx, ry - 25);
+        ctx.lineTo(rx + 17, ry - 20 + wave * 0.45);
+        ctx.lineTo(rx + 12, ry - 15 + wave * 0.25);
+        ctx.lineTo(rx, ry - 12);
+        ctx.closePath();
+        ctx.fill();
+
+        if (isPreview) {
+          ctx.font = '700 10px "Cinzel", Georgia, serif';
+          ctx.textAlign = 'center';
+          const lbl = isValid ? 'PONTO DE VIGÍLIA' : 'FORA DA ROTA / ALCANCE';
+          const tw = ctx.measureText(lbl).width + 12;
+          ctx.fillStyle = 'rgba(10, 9, 8, 0.92)';
+          ctx.fillRect(rx - tw / 2, ry + 12, tw, 16);
+          ctx.strokeStyle = col;
+          ctx.lineWidth = 1;
+          ctx.strokeRect(rx - tw / 2, ry + 12, tw, 16);
+          ctx.fillStyle = isValid ? '#a7f3d0' : '#fca5a5';
+          ctx.fillText(lbl, rx, ry + 23.5);
+        }
+      });
     }
 
     drawPreWaveRouteHints(ctx, engine, stage, nowSec) {
@@ -1105,20 +1391,30 @@
       ctx.setLineDash([7, 5]);
       ctx.stroke();
       ctx.setLineDash([]);
+      ctx.restore();
 
+      // Etiqueta de alcance sempre em pé em espaço de tela
+      const cam = this.camera;
+      const sp = this.worldToScreen(x, y, true);
+      const topR = newR * cam.scaleY;
+      const ss = cam.spriteScale;
+      const dpr = cam.dpr;
       const diff = newR - curR;
       const label = diff > 0 ? `+${diff} Alcance` : `${diff} Alcance`;
+      ctx.save();
+      ctx.setTransform(ss * dpr, 0, 0, ss * dpr, 0, 0);
+      const sx = sp.x / Math.max(0.001, ss);
+      const sy = Math.max(18, (sp.y - topR) / Math.max(0.001, ss) - 6);
       ctx.font = '700 10.5px "Cinzel", Georgia, serif';
       ctx.textAlign = 'center';
-      const ly = Math.max(18, y - newR - 6);
       const tw = ctx.measureText(label).width + 12;
       ctx.fillStyle = 'rgba(10, 9, 8, 0.9)';
-      ctx.fillRect(x - tw / 2, ly - 12, tw, 16);
+      ctx.fillRect(sx - tw / 2, sy - 12, tw, 16);
       ctx.strokeStyle = stroke;
       ctx.lineWidth = 1;
-      ctx.strokeRect(x - tw / 2, ly - 12, tw, 16);
+      ctx.strokeRect(sx - tw / 2, sy - 12, tw, 16);
       ctx.fillStyle = isExpand ? '#8ce8b9' : '#9ad0eb';
-      ctx.fillText(label, x, ly);
+      ctx.fillText(label, sx, sy);
       ctx.restore();
     }
 
@@ -1466,22 +1762,29 @@
       const cfg = rayConfigs[stage.id];
       if (!cfg) return;
 
+      const cam = this.camera;
+      const dpr = cam.dpr;
+      const vw = cam.viewW;
+      const vh = cam.viewH;
+      const baseFrac = cfg.x / this.width;
+
       ctx.save();
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.globalCompositeOperation = 'screen';
       const pulse = 0.85 + 0.15 * Math.sin(nowSec * 0.9);
       ctx.globalAlpha = pulse;
       for (let i = 0; i < 3; i++) {
-        const ox = cfg.x + (i - 1) * 115;
-        const spread = cfg.dir === -1 ? -190 : cfg.dir === 1 ? 180 : (i - 1) * 90;
-        const grad = ctx.createLinearGradient(ox, 0, ox + spread, this.height * 0.88);
+        const ox = baseFrac * vw + (i - 1) * (vw * 0.12);
+        const spread = cfg.dir === -1 ? -vw * 0.2 : cfg.dir === 1 ? vw * 0.19 : (i - 1) * (vw * 0.09);
+        const grad = ctx.createLinearGradient(ox, 0, ox + spread, vh * 0.92);
         grad.addColorStop(0, cfg.color);
         grad.addColorStop(1, 'rgba(0,0,0,0)');
         ctx.fillStyle = grad;
         ctx.beginPath();
-        ctx.moveTo(ox - 26, 0);
-        ctx.lineTo(ox + 34, 0);
-        ctx.lineTo(ox + spread + 95, this.height);
-        ctx.lineTo(ox + spread - 75, this.height);
+        ctx.moveTo(ox - vw * 0.035, 0);
+        ctx.lineTo(ox + vw * 0.042, 0);
+        ctx.lineTo(ox + spread + vw * 0.11, vh);
+        ctx.lineTo(ox + spread - vw * 0.09, vh);
         ctx.closePath();
         ctx.fill();
       }
@@ -1489,31 +1792,38 @@
     }
 
     drawDynamicLighting(ctx, engine, stage, nowSec) {
+      const cam = this.camera;
+      const dpr = cam.dpr;
+      const ss = cam.spriteScale;
       ctx.save();
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.globalCompositeOperation = 'lighter';
 
       // Fogueira irradia calor suave no ambiente
       const bf = stage.bonfire;
+      const bfp = this.worldToScreen(bf.x, bf.y, true);
       const bfFlick = 0.9 + 0.1 * Math.sin(nowSec * 10);
-      const bfGrad = ctx.createRadialGradient(bf.x, bf.y - 10, 4, bf.x, bf.y - 10, 115 * bfFlick);
+      const bfR = 115 * bfFlick * ss;
+      const bfGrad = ctx.createRadialGradient(bfp.x, bfp.y - 10 * ss, 4 * ss, bfp.x, bfp.y - 10 * ss, bfR);
       bfGrad.addColorStop(0, 'rgba(255, 175, 70, 0.18)');
       bfGrad.addColorStop(0.5, 'rgba(234, 88, 12, 0.07)');
       bfGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
       ctx.fillStyle = bfGrad;
       ctx.beginPath();
-      ctx.arc(bf.x, bf.y - 10, 115 * bfFlick, 0, Math.PI * 2);
+      ctx.arc(bfp.x, bfp.y - 10 * ss, bfR, 0, Math.PI * 2);
       ctx.fill();
 
       // Luz dramática de Boss ativo
       for (const e of engine.enemies) {
         if (!e.isBoss || e.hp <= 0) continue;
-        const r = e.phase2Active ? 105 : 74;
-        const g = ctx.createRadialGradient(e.x, e.y - 12, 4, e.x, e.y - 12, r);
+        const ep = this.worldToScreen(e.x, e.y, true);
+        const r = (e.phase2Active ? 105 : 74) * ss;
+        const g = ctx.createRadialGradient(ep.x, ep.y - 12 * ss, 4 * ss, ep.x, ep.y - 12 * ss, r);
         g.addColorStop(0, e.phase2Active ? 'rgba(255, 160, 50, 0.22)' : 'rgba(220, 45, 55, 0.14)');
         g.addColorStop(1, 'rgba(0, 0, 0, 0)');
         ctx.fillStyle = g;
         ctx.beginPath();
-        ctx.arc(e.x, e.y - 12, r, 0, Math.PI * 2);
+        ctx.arc(ep.x, ep.y - 12 * ss, r, 0, Math.PI * 2);
         ctx.fill();
       }
 
@@ -1538,97 +1848,100 @@
     }
 
     drawProjectile(ctx, p) {
-      ctx.save();
-      ctx.translate(p.x, p.y);
+      const screenAngle = this.worldAngleToScreen(p.angle);
+      this.withUprightAt(ctx, p.x, p.y, () => {
+        ctx.translate(p.x, p.y);
 
-      if (p.kind === 'mortar') {
-        const arc = p.arcOffset || 0;
-        // Sombra no solo
-        ctx.fillStyle = 'rgba(0,0,0,0.38)';
-        ctx.beginPath();
-        ctx.ellipse(0, 4, 7, 4, 0, 0, Math.PI * 2);
-        ctx.fill();
+        if (p.kind === 'mortar') {
+          const arc = p.arcOffset || 0;
+          // Sombra no solo
+          ctx.fillStyle = 'rgba(0,0,0,0.38)';
+          ctx.beginPath();
+          ctx.ellipse(0, 4, 7, 4, 0, 0, Math.PI * 2);
+          ctx.fill();
 
-        // Projétil elevado no arco 2.5D
-        ctx.translate(0, -arc);
-        const g = ctx.createRadialGradient(0, 0, 1, 0, 0, 11);
-        g.addColorStop(0, '#fffbeb');
-        g.addColorStop(0.45, p.color || '#f97316');
-        g.addColorStop(1, 'rgba(249,115,22,0)');
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.arc(0, 0, 11, 0, Math.PI * 2);
-        ctx.fill();
+          // Projétil elevado no arco 2.5D (sempre sobe na vertical da tela!)
+          ctx.translate(0, -arc);
+          const g = ctx.createRadialGradient(0, 0, 1, 0, 0, 11);
+          g.addColorStop(0, '#fffbeb');
+          g.addColorStop(0.45, p.color || '#f97316');
+          g.addColorStop(1, 'rgba(249,115,22,0)');
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.arc(0, 0, 11, 0, Math.PI * 2);
+          ctx.fill();
 
-        ctx.fillStyle = '#292524';
-        ctx.beginPath();
-        ctx.arc(0, 0, 4.5, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#fef08a';
-        ctx.beginPath();
-        ctx.arc(-1, -1, 2, 0, Math.PI * 2);
-        ctx.fill();
-      } else if (p.kind === 'ballista') {
-        ctx.rotate(p.angle);
-        // Rastro luminoso da lança
-        const trail = ctx.createLinearGradient(-26, 0, 10, 0);
-        trail.addColorStop(0, 'rgba(255,255,255,0)');
-        trail.addColorStop(1, p.color || '#fef08a');
-        ctx.strokeStyle = trail;
-        ctx.lineWidth = 4;
-        ctx.beginPath();
-        ctx.moveTo(-26, 0);
-        ctx.lineTo(10, 0);
-        ctx.stroke();
+          ctx.fillStyle = '#292524';
+          ctx.beginPath();
+          ctx.arc(0, 0, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#fef08a';
+          ctx.beginPath();
+          ctx.arc(-1, -1, 2, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (p.kind === 'ballista') {
+          ctx.rotate(screenAngle);
+          const trail = ctx.createLinearGradient(-26, 0, 10, 0);
+          trail.addColorStop(0, 'rgba(255,255,255,0)');
+          trail.addColorStop(1, p.color || '#fef08a');
+          ctx.strokeStyle = trail;
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.moveTo(-26, 0);
+          ctx.lineTo(10, 0);
+          ctx.stroke();
 
-        ctx.fillStyle = '#fff';
-        ctx.beginPath();
-        ctx.moveTo(15, 0);
-        ctx.lineTo(6, -4);
-        ctx.lineTo(8, 0);
-        ctx.lineTo(6, 4);
-        ctx.closePath();
-        ctx.fill();
-      } else if (p.kind === 'arcane') {
-        const g = ctx.createRadialGradient(0, 0, 1, 0, 0, 9);
-        g.addColorStop(0, '#fff');
-        g.addColorStop(0.45, p.color || '#c084fc');
-        g.addColorStop(1, 'rgba(192,132,252,0)');
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.arc(0, 0, 9, 0, Math.PI * 2);
-        ctx.fill();
-      } else {
-        // Virote de Besta com rastro e ponta metálica
-        ctx.rotate(p.angle);
-        ctx.strokeStyle = p.color || '#facc15';
-        ctx.lineWidth = 2.4;
-        ctx.beginPath();
-        ctx.moveTo(-10, 0);
-        ctx.lineTo(7, 0);
-        ctx.stroke();
-        ctx.fillStyle = '#fffbeb';
-        ctx.beginPath();
-        ctx.moveTo(10, 0);
-        ctx.lineTo(5, -2.5);
-        ctx.lineTo(5, 2.5);
-        ctx.closePath();
-        ctx.fill();
-      }
-
-      ctx.restore();
+          ctx.fillStyle = '#fff';
+          ctx.beginPath();
+          ctx.moveTo(15, 0);
+          ctx.lineTo(6, -4);
+          ctx.lineTo(8, 0);
+          ctx.lineTo(6, 4);
+          ctx.closePath();
+          ctx.fill();
+        } else if (p.kind === 'arcane') {
+          const g = ctx.createRadialGradient(0, 0, 1, 0, 0, 9);
+          g.addColorStop(0, '#fff');
+          g.addColorStop(0.45, p.color || '#c084fc');
+          g.addColorStop(1, 'rgba(192,132,252,0)');
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.arc(0, 0, 9, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          ctx.rotate(screenAngle);
+          ctx.strokeStyle = p.color || '#facc15';
+          ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          ctx.moveTo(-10, 0);
+          ctx.lineTo(7, 0);
+          ctx.stroke();
+          ctx.fillStyle = '#fffbeb';
+          ctx.beginPath();
+          ctx.moveTo(10, 0);
+          ctx.lineTo(5, -2.5);
+          ctx.lineTo(5, 2.5);
+          ctx.closePath();
+          ctx.fill();
+        }
+      });
     }
 
     drawEffect(ctx, fx) {
       const t = 1 - fx.life / fx.maxLife;
+      const cam = this.camera;
+      const dpr = cam.dpr;
+      const ss = cam.spriteScale;
       ctx.save();
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       if (fx.type === 'ring') {
-        const r = fx.startR + (fx.endR - fx.startR) * t;
+        const sp = this.worldToScreen(fx.x, fx.y, true);
+        const r = (fx.startR + (fx.endR - fx.startR) * t) * ss;
         ctx.globalAlpha = Math.max(0, 1 - t);
         ctx.strokeStyle = fx.color;
-        ctx.lineWidth = fx.lineWidth || 3;
+        ctx.lineWidth = (fx.lineWidth || 3) * ss;
         ctx.beginPath();
-        ctx.ellipse(fx.x, fx.y, r, r * 0.82, 0, 0, Math.PI * 2);
+        ctx.ellipse(sp.x, sp.y, r, r * 0.82, 0, 0, Math.PI * 2);
         ctx.stroke();
         if (fx.fill) {
           ctx.fillStyle = fx.fill;
@@ -1637,17 +1950,17 @@
         }
       } else if (fx.type === 'lightning') {
         ctx.globalAlpha = Math.max(0, 1 - t);
-        // Halo colorido + núcleo branco brilhante
         const drawBolt = (lw, col) => {
           ctx.strokeStyle = col;
-          ctx.lineWidth = lw;
+          ctx.lineWidth = lw * ss;
           ctx.beginPath();
           fx.points.forEach((pt, idx) => {
-            if (idx === 0) ctx.moveTo(pt.x, pt.y - 12);
+            const sp = this.worldToScreen(pt.x, pt.y, true);
+            if (idx === 0) ctx.moveTo(sp.x, sp.y - 12 * ss);
             else {
-              const jx = (Math.random() - 0.5) * 9;
-              const jy = (Math.random() - 0.5) * 9;
-              ctx.lineTo(pt.x + jx, pt.y + jy - 8);
+              const jx = (Math.random() - 0.5) * 9 * ss;
+              const jy = (Math.random() - 0.5) * 9 * ss;
+              ctx.lineTo(sp.x + jx, sp.y + jy - 8 * ss);
             }
           });
           ctx.stroke();
@@ -1655,28 +1968,31 @@
         drawBolt(5, fx.color || '#f43f5e');
         drawBolt(1.8, '#fff1f2');
       } else if (fx.type === 'beam') {
+        const p1 = this.worldToScreen(fx.x1, fx.y1, true);
+        const p2 = this.worldToScreen(fx.x2, fx.y2, true);
         ctx.globalAlpha = Math.max(0, 1 - t);
         ctx.strokeStyle = fx.color || '#38bdf8';
-        ctx.lineWidth = 6 * (1 - t * 0.5);
+        ctx.lineWidth = 6 * (1 - t * 0.5) * ss;
         ctx.beginPath();
-        ctx.moveTo(fx.x1, fx.y1 - 12);
-        ctx.lineTo(fx.x2, fx.y2 - 12);
+        ctx.moveTo(p1.x, p1.y - 12 * ss);
+        ctx.lineTo(p2.x, p2.y - 12 * ss);
         ctx.stroke();
         ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = 2 * (1 - t * 0.5);
+        ctx.lineWidth = 2 * (1 - t * 0.5) * ss;
         ctx.stroke();
       } else if (fx.type === 'eclipse_smash') {
+        const p1 = this.worldToScreen(fx.x1, fx.y1, true);
+        const p2 = this.worldToScreen(fx.x2, fx.y2, true);
         ctx.globalAlpha = Math.max(0, 1 - t);
-        // Raio cataclísmico do Eclipse que esmaga a torre!
         ctx.strokeStyle = '#dc2626';
-        ctx.lineWidth = 11 * (1 - t * 0.6);
+        ctx.lineWidth = 11 * (1 - t * 0.6) * ss;
         ctx.beginPath();
-        ctx.moveTo(fx.x1, fx.y1 - 36);
-        ctx.lineTo((fx.x1 + fx.x2) * 0.5 + (Math.random() - 0.5) * 14, (fx.y1 + fx.y2) * 0.5 - 26);
-        ctx.lineTo(fx.x2, fx.y2 - 10);
+        ctx.moveTo(p1.x, p1.y - 36 * ss);
+        ctx.lineTo((p1.x + p2.x) * 0.5 + (Math.random() - 0.5) * 14 * ss, (p1.y + p2.y) * 0.5 - 26 * ss);
+        ctx.lineTo(p2.x, p2.y - 10 * ss);
         ctx.stroke();
         ctx.strokeStyle = '#fef08a';
-        ctx.lineWidth = 3.6 * (1 - t * 0.6);
+        ctx.lineWidth = 3.6 * (1 - t * 0.6) * ss;
         ctx.stroke();
       }
       ctx.restore();
@@ -1684,7 +2000,13 @@
 
     drawWeather(ctx, stage, dt, nowSec) {
       const type = stage.weather;
+      const cam = this.camera;
+      const dpr = cam.dpr;
+      const vw = cam.viewW;
+      const vh = cam.viewH;
+      const ss = cam.spriteScale;
       ctx.save();
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       for (const p of this.weatherParticles) {
         if (dt > 0) {
           if (type === 'embers' || type === 'spores' || type === 'arcane' || type === 'eclipse') {
@@ -1707,59 +2029,63 @@
           if (p.x < -10) p.x = this.width + 10;
         }
 
+        const sx = (p.x / this.width) * vw;
+        const sy = (p.y / this.height) * vh;
+        const ps = p.size * ss;
+
         if (type === 'rain') {
           ctx.strokeStyle = 'rgba(186, 214, 240, 0.3)';
-          ctx.lineWidth = 1.1;
+          ctx.lineWidth = 1.1 * ss;
           ctx.beginPath();
-          ctx.moveTo(p.x, p.y);
-          ctx.lineTo(p.x - 4, p.y + 11);
+          ctx.moveTo(sx, sy);
+          ctx.lineTo(sx - 4 * ss, sy + 11 * ss);
           ctx.stroke();
         } else if (type === 'snow') {
           ctx.fillStyle = 'rgba(224, 242, 254, 0.72)';
           ctx.beginPath();
-          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.arc(sx, sy, ps, 0, Math.PI * 2);
           ctx.fill();
         } else if (type === 'embers') {
           ctx.fillStyle = 'rgba(251, 146, 60, 0.82)';
           ctx.beginPath();
-          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.arc(sx, sy, ps, 0, Math.PI * 2);
           ctx.fill();
         } else if (type === 'eclipse') {
           ctx.fillStyle = p.phase > 3.14 ? 'rgba(239, 68, 68, 0.82)' : 'rgba(254, 215, 102, 0.78)';
           ctx.beginPath();
-          ctx.arc(p.x, p.y, p.size * 1.05, 0, Math.PI * 2);
+          ctx.arc(sx, sy, ps * 1.05, 0, Math.PI * 2);
           ctx.fill();
         } else if (type === 'goldPetals') {
           ctx.fillStyle = 'rgba(250, 204, 21, 0.78)';
           ctx.beginPath();
-          ctx.ellipse(p.x, p.y, p.size * 1.5, p.size * 0.65, nowSec + p.phase, 0, Math.PI * 2);
+          ctx.ellipse(sx, sy, ps * 1.5, ps * 0.65, nowSec + p.phase, 0, Math.PI * 2);
           ctx.fill();
         } else if (type === 'spores') {
           ctx.fillStyle = 'rgba(134, 239, 172, 0.5)';
           ctx.beginPath();
-          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.arc(sx, sy, ps, 0, Math.PI * 2);
           ctx.fill();
         } else if (type === 'rot') {
           ctx.fillStyle = 'rgba(244, 114, 182, 0.54)';
           ctx.beginPath();
-          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.arc(sx, sy, ps, 0, Math.PI * 2);
           ctx.fill();
         } else if (type === 'arcane') {
           ctx.fillStyle = 'rgba(165, 180, 252, 0.62)';
           ctx.beginPath();
-          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.arc(sx, sy, ps, 0, Math.PI * 2);
           ctx.fill();
         } else if (type === 'wind' || type === 'storm') {
           ctx.strokeStyle = type === 'storm' ? 'rgba(253, 224, 71, 0.28)' : 'rgba(226, 232, 240, 0.24)';
-          ctx.lineWidth = 1.2;
+          ctx.lineWidth = 1.2 * ss;
           ctx.beginPath();
-          ctx.moveTo(p.x, p.y);
-          ctx.lineTo(p.x + 15, p.y + 1);
+          ctx.moveTo(sx, sy);
+          ctx.lineTo(sx + 15 * ss, sy + 1 * ss);
           ctx.stroke();
         } else {
           ctx.fillStyle = 'rgba(203, 213, 225, 0.36)';
           ctx.beginPath();
-          ctx.arc(p.x, p.y, p.size * 0.9, 0, Math.PI * 2);
+          ctx.arc(sx, sy, ps * 0.9, 0, Math.PI * 2);
           ctx.fill();
         }
       }

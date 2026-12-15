@@ -95,39 +95,59 @@
     }
 
     function isMobileLandscapeMode() {
-      return window.innerHeight <= 540 && window.innerWidth <= 960;
+      return window.innerHeight <= 540;
     }
 
     function syncCameraButtonUI() {
       const btn = $('btn-camera-mode');
       if (!btn || !engine || !engine.renderer) return;
       const mode = engine.renderer.getCameraMode();
-      const isFit = mode === 'fit';
-      btn.innerHTML = isFit ? ico('expand') : ico('compress');
-      btn.classList.toggle('active-toggle', !isFit);
-      btn.title = isFit
-        ? 'Ampliar Arena (Modo Cheio com arraste/zoom)'
-        : 'Ver Mapa Inteiro (Visão Geral)';
+      const isZoomed = mode === 'zoom' || mode === 'custom';
+      btn.innerHTML = isZoomed ? ico('compress') : ico('expand');
+      btn.classList.toggle('active-toggle', isZoomed);
+      btn.title = isZoomed
+        ? 'Voltar ao Mapa Completo (1× preenchendo a tela)'
+        : 'Aproximar Zoom (1.6× para precisão)';
     }
 
     function syncCameraHudInsets() {
       if (!engine || !engine.renderer) return;
       if (!isMobileBattleMode()) {
-        engine.renderer.setCameraHudInsets(0, 0);
+        engine.renderer.setCameraHudInsets(0, 0, 0, 0);
         syncCameraButtonUI();
         return;
       }
+      const landscape = isMobileLandscapeMode();
+      const vh = window.innerHeight || document.documentElement.clientHeight || 844;
       const hudEl = document.querySelector('#screen-game .battle-hud');
       const stripEl = $('mobile-status-strip');
-      const hudH = hudEl ? hudEl.getBoundingClientRect().height : 44;
-      const stripH = stripEl ? stripEl.getBoundingClientRect().height : 18;
-      const topInset = Math.round(hudH + stripH + 2);
+      const hudRect = hudEl ? hudEl.getBoundingClientRect() : null;
+      const hudH = hudRect && hudRect.height > 8 ? hudRect.height : (landscape ? 34 : 40);
+      const stripH = stripEl ? stripEl.getBoundingClientRect().height : (landscape ? 18 : 20);
+      const hudBarTop = Math.round(hudRect && hudRect.bottom > 8 ? hudRect.bottom : hudH);
+      const topInset = Math.round(hudBarTop + stripH + 2);
 
       let bottomInset = 18;
+      let dockBarBottom = 0;
       if (!mobileDockCollapsed) {
-        bottomInset = isMobileLandscapeMode() ? 70 : 130;
+        const dockEl = $('mobile-dock-bar');
+        const abEl = !landscape ? document.querySelector('#screen-game .abilities-bar') : null;
+        let topEdge = vh - (landscape ? 66 : 126);
+        dockBarBottom = landscape ? 64 : 72;
+        if (dockEl) {
+          const r = dockEl.getBoundingClientRect();
+          if (r.height > 8) {
+            topEdge = Math.min(topEdge, r.top);
+            dockBarBottom = Math.max(0, Math.round(vh - r.top));
+          }
+        }
+        if (abEl) {
+          const r = abEl.getBoundingClientRect();
+          if (r.height > 8 && r.top > vh * 0.4) topEdge = Math.min(topEdge, r.top);
+        }
+        bottomInset = Math.max(24, Math.min(Math.round(vh * 0.42), Math.round(vh - topEdge + 4)));
       }
-      engine.renderer.setCameraHudInsets(topInset, bottomInset);
+      engine.renderer.setCameraHudInsets(topInset, bottomInset, hudBarTop, dockBarBottom);
       syncCameraButtonUI();
     }
 
@@ -1967,6 +1987,15 @@
       pinchMidX: 0,
       pinchMidY: 0
     };
+    let mousePan = {
+      down: false,
+      startX: 0,
+      startY: 0,
+      lastX: 0,
+      lastY: 0,
+      dragged: false,
+      suppressClickUntil: 0
+    };
 
     function getCanvasLocalCoords(evt) {
       const rect = canvas.getBoundingClientRect();
@@ -2063,6 +2092,18 @@
         return;
       }
 
+      if (e.pointerType === 'mouse' && e.button === 0 && engine.renderer.canPanCamera()) {
+        mousePan.down = true;
+        mousePan.startX = e.clientX;
+        mousePan.startY = e.clientY;
+        mousePan.lastX = e.clientX;
+        mousePan.lastY = e.clientY;
+        mousePan.dragged = false;
+        if (canvas.setPointerCapture) {
+          try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+        }
+      }
+
       const pt = getCanvasCoords(e);
       if (!isInsideWorld(pt)) return;
       engine.mouse.x = pt.x;
@@ -2119,6 +2160,20 @@
         return;
       }
 
+      if (e.pointerType === 'mouse' && mousePan.down) {
+        const dx = e.clientX - mousePan.lastX;
+        const dy = e.clientY - mousePan.lastY;
+        const totalMove = Math.hypot(e.clientX - mousePan.startX, e.clientY - mousePan.startY);
+        mousePan.lastX = e.clientX;
+        mousePan.lastY = e.clientY;
+        if (totalMove > 6 && engine.renderer.canPanCamera()) {
+          mousePan.dragged = true;
+          engine.renderer.panByScreenDelta(dx, dy);
+          canvas.style.cursor = 'grabbing';
+          return;
+        }
+      }
+
       const pt = getCanvasCoords(e);
       engine.mouse.x = pt.x;
       engine.mouse.y = pt.y;
@@ -2127,14 +2182,31 @@
       if (e.pointerType === 'mouse') {
         if (!engine.isInInteractivePlacementMode() && (engine.findTowerAt(pt.x, pt.y) || engine.findEnemyAt(pt.x, pt.y))) {
           canvas.style.cursor = 'pointer';
+        } else if (engine.renderer.canPanCamera() && !engine.isInInteractivePlacementMode()) {
+          canvas.style.cursor = 'grab';
         } else {
           canvas.style.cursor = 'crosshair';
         }
       }
     });
 
+    function finishMousePan(e) {
+      if (e.pointerType !== 'mouse' || !mousePan.down) return;
+      if (mousePan.dragged) {
+        mousePan.suppressClickUntil = Date.now() + 180;
+      }
+      mousePan.down = false;
+      mousePan.dragged = false;
+      if (canvas.releasePointerCapture) {
+        try { canvas.releasePointerCapture(e.pointerId); } catch (_) {}
+      }
+    }
+
     function finishTouchPointer(e, isCancel) {
-      if (e.pointerType !== 'touch') return;
+      if (e.pointerType !== 'touch') {
+        finishMousePan(e);
+        return;
+      }
       lastTouchPointerTime = Date.now();
       const wasSingleCleanTap =
         !isCancel &&
@@ -2181,9 +2253,20 @@
       }
     });
 
+    canvas.addEventListener('wheel', (e) => {
+      if (!engine.renderer.camera.isMobile) return;
+      e.preventDefault();
+      const { lx, ly, rect } = getCanvasLocalCoords(e);
+      if (!rect.width || !rect.height) return;
+      const factor = e.deltaY < 0 ? 1.12 : 0.89;
+      engine.renderer.zoomAtScreenPoint(factor, lx, ly);
+      syncCameraButtonUI();
+    }, { passive: false });
+
     canvas.addEventListener('click', (e) => {
-      // Toques já são tratados com precisão no ciclo pointerdown/move/up
+      // Toques e arrastes de câmera já são tratados no ciclo pointerdown/move/up
       if (Date.now() - lastTouchPointerTime < 650) return;
+      if (Date.now() < mousePan.suppressClickUntil) return;
       const pt = getCanvasCoords(e);
       if (!isInsideWorld(pt)) return;
       engine.mouse.x = pt.x;

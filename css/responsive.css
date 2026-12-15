@@ -118,15 +118,7 @@
   }
 }
 
-/* ==========================================================================
-   MOBILE & TABLET FULL-BLEED ARENA (iPhone 16e 390x844 / 844x390 & qualquer tela)
-   Arena 100% tela cheia com Pan/Pinch-Zoom + HUD translúcido estilo nativo
-   ========================================================================== */
-@media (max-width: 960px), (max-height: 540px) {
-  #screen-stages {
-    padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
-  }
-
+@media (max-width: 960px) {
   .stages-header {
     flex-direction: column;
     align-items: stretch;
@@ -140,6 +132,16 @@
 
   .stages-header-right {
     justify-content: flex-start;
+  }
+}
+
+/* ==========================================================================
+   MOBILE & TABLET FULL-BLEED ARENA (iPhone 16e 390x844 / 844x390 & qualquer tela)
+   Arena 100% tela cheia com Pan/Pinch-Zoom + HUD translúcido estilo nativo
+   ========================================================================== */
+@media (max-width: 960px), (max-height: 540px) {
+  #screen-stages {
+    padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
   }
 
   /* ---- TELA DE BATALHA FULL-BLEED ---- */
@@ -1358,5 +1360,74 @@
   .wave-preview-popover {
     top: 54px;
     max-height: calc(100dvh - 126px);
+  }
+}
+
+/* ==========================================================================
+   REFINO DE TIPOGRAFIA NO PC (Desktop / Notebook com mouse)
+   Mantém fontes proporcionais e mais elegantes sem afetar celulares touch
+   ========================================================================== */
+@media (hover: hover) and (pointer: fine) {
+  html {
+    font-size: 14px;
+  }
+
+  .game-title {
+    font-size: clamp(1.7rem, 4.2vw, 3.15rem);
+  }
+
+  .title-tagline {
+    font-size: clamp(0.9rem, 1.4vw, 1.02rem);
+  }
+
+  .section-title {
+    font-size: 1.28rem;
+  }
+
+  .stage-card-title {
+    font-size: 0.98rem;
+  }
+
+  .souls-banner-text {
+    font-size: clamp(1.35rem, 2.5vw, 2rem);
+  }
+
+  .result-title {
+    font-size: 1.62rem;
+  }
+
+  .modal-header h2 {
+    font-size: 1.18rem;
+  }
+
+  .metric-label {
+    font-size: 0.62rem;
+  }
+}
+
+/* Mantém rótulos do dock nítidos caso o PC use a visão compacta full-bleed */
+@media (hover: hover) and (pointer: fine) and (max-height: 540px) {
+  .mobile-tab-btn {
+    font-size: 0.58rem;
+  }
+
+  .tower-card-name {
+    font-size: 0.62rem;
+  }
+
+  .tower-card-cost {
+    font-size: 0.64rem;
+  }
+
+  .mob-wave-pill {
+    font-size: 0.64rem;
+  }
+
+  .wave-btn-title {
+    font-size: 0.66rem;
+  }
+
+  .wave-btn-sub {
+    font-size: 0.58rem;
   }
 }
